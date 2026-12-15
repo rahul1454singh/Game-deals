@@ -1,0 +1,61 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300" width="400" height="300" role="img" aria-label="Terraria cover art">
+  <defs>
+    <linearGradient id="bg-terraria" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#0A2018" />
+      <stop offset="100%" stop-color="#0B0F14" />
+    </linearGradient>
+    <radialGradient id="glow-terraria" cx="50%" cy="42%" r="55%">
+      <stop offset="0%" stop-color="#10B981" stop-opacity="0.45" />
+      <stop offset="65%" stop-color="#F59E0B" stop-opacity="0.14" />
+      <stop offset="100%" stop-color="#0B0F14" stop-opacity="0" />
+    </radialGradient>
+    <linearGradient id="accent-terraria" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#10B981" />
+      <stop offset="100%" stop-color="#F59E0B" />
+    </linearGradient>
+    <linearGradient id="scrim-terraria" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#07090E" stop-opacity="0" />
+      <stop offset="55%" stop-color="#07090E" stop-opacity="0.35" />
+      <stop offset="100%" stop-color="#07090E" stop-opacity="0.92" />
+    </linearGradient>
+  </defs>
+
+  <!-- Base Atmospheric Backdrop -->
+  <rect width="400" height="300" fill="url(#bg-terraria)" />
+  <rect width="400" height="300" fill="url(#glow-terraria)" />
+
+  <!-- Subtle architectural grid -->
+  <g stroke="#FFFFFF" stroke-opacity="0.05" stroke-width="1">
+    <path d="M0 60 H400 M0 120 H400 M0 180 H400 M0 240 H400" />
+    <path d="M80 0 V300 M160 0 V300 M240 0 V300 M320 0 V300" />
+  </g>
+
+  <!-- Custom Game Artwork Motif -->
+  
+      <!-- Floating Biome Island -->
+      <rect x="132" y="138" width="136" height="18" rx="4" fill="#10B981" />
+      <rect x="148" y="156" width="104" height="22" rx="4" fill="#78350F" />
+      <rect x="172" y="178" width="56" height="14" rx="3" fill="#451A03" />
+      <!-- Pixel Canopy Tree -->
+      <rect x="193" y="96" width="14" height="42" fill="#92400E" />
+      <rect x="166" y="64" width="68" height="36" rx="6" fill="#059669" stroke="#10B981" stroke-width="2" />
+      <rect x="178" y="48" width="44" height="22" rx="5" fill="#34D399" />
+      <!-- Crystal Gem & Pickaxe Accent -->
+      <polygon points="282,78 298,94 282,110 266,94" fill="url(#accent-terraria)" />
+      <circle cx="116" cy="92" r="14" fill="#181F2A" stroke="#F59E0B" stroke-width="2.5" />
+      <circle cx="116" cy="92" r="5" fill="#F59E0B" />
+    
+
+  <!-- Bottom Cinematic Scrim -->
+  <rect width="400" height="300" fill="url(#scrim-terraria)" />
+
+  <!-- Top Frame Accent Bar & Tier Pill -->
+  <rect x="0" y="0" width="400" height="4" fill="url(#accent-terraria)" />
+  <rect x="18" y="18" width="94" height="22" rx="11" fill="#0B0D12" fill-opacity="0.78" stroke="#10B981" stroke-opacity="0.65" stroke-width="1" />
+  <text x="65" y="33" text-anchor="middle" fill="#F2F4F8" font-family="system-ui, -apple-system, Segoe UI, sans-serif" font-size="10" font-weight="700" letter-spacing="1.2">TIER 1 · INDIE</text>
+
+  <!-- Title & Genre Lockup -->
+  <text x="20" y="254" fill="#FFFFFF" font-family="system-ui, -apple-system, Segoe UI, sans-serif" font-size="22" font-weight="800" letter-spacing="-0.4">Terraria</text>
+  
+  <text x="20" y="281" fill="#10B981" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5" font-weight="600" letter-spacing="1">SANDBOX SURVIVAL</text>
+</svg>

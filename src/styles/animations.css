@@ -1,0 +1,1222 @@
+/**
+ * @file src/styles/animations.css
+ * @description GPU-composited keyframes, motion utilities, interactive glows, View Transition theme reveal, and reduced-motion guards.
+ * @layer Styles
+ * @usedBy src/styles/global.css and all animated View components.
+ */
+
+/* ==========================================================================
+   Theme Icon & Instant Switch Support
+   ========================================================================== */
+html.dt-theme-switching *,
+html.dt-theme-switching *::before,
+html.dt-theme-switching *::after {
+  transition: none !important;
+}
+
+html.dt-theme-switching [data-theme-icon] {
+  transition:
+    opacity 180ms var(--ease-out),
+    transform 180ms var(--ease-out) !important;
+}
+
+/* ==========================================================================
+   Navigation, Hero & Dropdown Entrances
+   ========================================================================== */
+.dt-navbar-pill {
+  box-shadow: 0 6px 18px -6px rgba(0, 0, 0, 0.14);
+}
+
+html.dark .dt-navbar-pill {
+  box-shadow: 0 8px 22px -6px rgba(0, 0, 0, 0.45);
+}
+
+.dt-navbar-expand-ltr {
+  transform-origin: left center;
+  animation: navbar-expand-ltr 920ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.dt-logo-pop-left {
+  transform-origin: left center;
+  animation: logo-pop-left 360ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.dt-logo-pop-center {
+  transform-origin: center;
+  animation: logo-pop-left 360ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.dt-nav-step {
+  animation: nav-step-in 360ms cubic-bezier(0.16, 1, 0.3, 1) var(--nav-delay, 280ms) both;
+}
+
+@media (max-width: 767px) {
+  .dt-nav-step {
+    animation-delay: calc(var(--nav-delay, 280ms) * 0.65);
+  }
+}
+
+.dt-hero-rise {
+  animation: hero-rise 580ms var(--ease-out) both;
+}
+
+.dt-stagger-1 {
+  animation-delay: 80ms;
+}
+
+.dt-stagger-2 {
+  animation-delay: 180ms;
+}
+
+.dt-stagger-3 {
+  animation-delay: 280ms;
+}
+
+.dt-dropdown-pop {
+  animation: dropdown-pop var(--dur-base) var(--ease-out) both;
+  transform-origin: top center;
+}
+
+.dt-dropdown-item {
+  animation: dt-fade-up-sm 220ms var(--ease-out) calc(var(--item-index, 0) * 25ms) both;
+}
+
+/* ==========================================================================
+   Scroll Reveal, Scroll Progress & Route Transitions
+   ========================================================================== */
+.dt-reveal {
+  opacity: 0;
+  transform: translate3d(0, 20px, 0);
+  transition:
+    opacity 400ms var(--ease-out) calc(min(var(--stagger-index, 0), 4) * 50ms),
+    transform 400ms var(--ease-out) calc(min(var(--stagger-index, 0), 4) * 50ms);
+}
+
+.dt-reveal.in-view,
+.in-view .dt-reveal {
+  opacity: 1;
+  transform: none;
+}
+
+.dt-route-in {
+  animation: dt-route-in 400ms var(--ease-out);
+}
+
+.dt-scroll-progress {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 2px;
+  z-index: 60;
+  background: var(--brand-gradient);
+  transform-origin: left center;
+  transform: scaleX(var(--scroll-progress, 0));
+  pointer-events: none;
+}
+
+/* ==========================================================================
+   Badge Ping, Number Roll, Checkout Confirm & Ripple
+   ========================================================================== */
+.dt-badge-ping {
+  animation: dt-badge-ping 400ms var(--ease-spring);
+}
+
+.dt-badge-ping::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 9999px;
+  border: 2px solid var(--color-accent);
+  pointer-events: none;
+  animation: dt-ember-ring 400ms var(--ease-out) forwards;
+}
+
+.dt-number-roll {
+  display: inline-block;
+  animation: dt-number-roll 260ms var(--ease-out) both;
+}
+
+.dt-confirm-card {
+  animation: dt-confirm-in var(--dur-slow) var(--ease-out) 200ms both;
+}
+
+.dt-checkmark-circle {
+  stroke-dasharray: 100;
+  stroke-dashoffset: 100;
+  animation: dt-stroke-draw 600ms var(--ease-out) 250ms forwards;
+}
+
+.dt-checkmark-path {
+  stroke-dasharray: 100;
+  stroke-dashoffset: 100;
+  animation: dt-stroke-draw 600ms var(--ease-out) 400ms forwards;
+}
+
+.dt-ripple {
+  position: absolute;
+  width: 8px;
+  height: 8px;
+  margin-left: -4px;
+  margin-top: -4px;
+  border-radius: 50%;
+  background: rgba(124, 92, 255, 0.45);
+  pointer-events: none;
+  z-index: 20;
+  animation: dt-ripple 500ms var(--ease-out) forwards;
+}
+
+.dt-error-shake {
+  animation: dt-error-shake 320ms var(--ease-out);
+}
+
+/* ==========================================================================
+   Clean Hover Product Cards, Primary Sweep & Static Ambient Accents
+   ========================================================================== */
+.dt-product-card {
+  transition: transform 200ms var(--ease-out);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .dt-product-card:hover {
+    transform: translateY(-4px);
+    box-shadow:
+      0 12px 28px -12px var(--primary-glow),
+      0 0 0 1px rgba(124, 92, 255, 0.35);
+  }
+
+  .dt-product-card-deal:hover {
+    box-shadow:
+      0 12px 28px -12px var(--accent-glow),
+      0 0 0 1px rgba(255, 122, 69, 0.45);
+  }
+}
+
+.dt-product-card:active {
+  transform: scale(0.985);
+}
+
+/* Desk Setup & Promo Spotlight GPU Keyframes */
+.dt-monitor-scan {
+  animation: dt-monitor-scan 3.6s var(--ease-in-out) infinite;
+}
+
+.dt-key-wave {
+  animation: dt-key-wave 2.4s var(--ease-in-out) infinite;
+}
+
+@keyframes dt-promo-mouse-float {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0) rotate(-18deg);
+  }
+  50% {
+    transform: translate3d(-4px, -9px, 0) rotate(-13deg);
+  }
+}
+
+@keyframes dt-promo-kb-float {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0) rotate(-10deg);
+  }
+  50% {
+    transform: translate3d(4px, -7px, 0) rotate(-7deg);
+  }
+}
+
+@keyframes dt-topgear-movie-pan {
+  0%,
+  100% {
+    transform: scale(1.04) translate3d(0, 0, 0);
+  }
+  50% {
+    transform: scale(1.12) translate3d(-1.5%, -1%, 0);
+  }
+}
+
+.dt-topgear-movie-pan {
+  will-change: transform;
+  animation: dt-topgear-movie-pan 9s var(--ease-in-out) infinite;
+}
+
+.dt-promo-mouse-float {
+  will-change: transform;
+  animation: dt-promo-mouse-float 4.6s var(--ease-in-out) infinite;
+}
+
+.dt-promo-kb-float {
+  will-change: transform;
+  animation: dt-promo-kb-float 5.4s var(--ease-in-out) infinite;
+}
+
+.dt-promo-sheen {
+  position: relative;
+  overflow: hidden;
+}
+
+.dt-promo-sheen::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    120deg,
+    transparent 25%,
+    rgba(124, 92, 255, 0.14) 50%,
+    transparent 75%
+  );
+  transform: translateX(-100%);
+  animation: dt-promo-sheen 4.2s var(--ease-in-out) infinite;
+  pointer-events: none;
+}
+
+.dt-float-gentle {
+  animation: dt-float-gentle 4.2s var(--ease-in-out) infinite;
+}
+
+.dt-spotlight-brand {
+  background: linear-gradient(110deg, #7c5cff 0%, #22d3ee 35%, #ff7a45 68%, #7c5cff 100%);
+  background-size: 220% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: shimmer 4.5s linear infinite;
+}
+
+.dt-spotlight-bar {
+  transform-origin: left center;
+  background: linear-gradient(90deg, #7c5cff, #22d3ee, #ff7a45);
+  animation: dt-spotlight-bar 3.2s var(--ease-in-out) infinite;
+}
+
+@keyframes dt-spotlight-bar {
+  0%,
+  100% {
+    opacity: 0.7;
+    transform: scaleX(0.45);
+  }
+  50% {
+    opacity: 1;
+    transform: scaleX(1);
+  }
+}
+
+@keyframes dt-float-gentle {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0);
+  }
+  50% {
+    transform: translate3d(0, -5px, 0);
+  }
+}
+
+@keyframes dt-monitor-scan {
+  0%,
+  100% {
+    transform: translateX(-20px);
+    opacity: 0.35;
+  }
+  50% {
+    transform: translateX(180px);
+    opacity: 0.85;
+  }
+}
+
+@keyframes dt-key-wave {
+  0%,
+  100% {
+    opacity: 0.45;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+@keyframes dt-promo-sheen {
+  0% {
+    transform: translateX(-120%);
+  }
+  45%,
+  100% {
+    transform: translateX(120%);
+  }
+}
+
+.dt-btn-sweep {
+  position: relative;
+  overflow: hidden;
+}
+
+.dt-btn-sweep::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    110deg,
+    transparent 20%,
+    rgba(255, 255, 255, 0.22) 50%,
+    transparent 80%
+  );
+  transform: translateX(-120%);
+  pointer-events: none;
+}
+
+/* Lightweight non-blocking ambient styling (avoids continuous full-bleed GPU repaints) */
+.dt-ambient-float {
+  transform: translateZ(0);
+}
+
+.dt-rgb-wave {
+  animation: dt-rgb-wave 6s var(--ease-in-out) infinite;
+}
+
+.dt-eq-bar {
+  transform-origin: bottom center;
+  animation: dt-eq-bar 620ms var(--ease-in-out) infinite alternate;
+}
+
+.dt-toast-countdown {
+  transform-origin: left center;
+  animation: dt-toast-countdown var(--toast-duration, 3600ms) linear forwards;
+}
+
+.dt-toast-countdown[data-paused='true'] {
+  animation-play-state: paused;
+}
+
+.dt-stagger-row {
+  animation: dt-fade-up-sm 240ms var(--ease-out) calc(min(var(--item-index, 0), 8) * 40ms) both;
+}
+
+.dt-menu-stagger {
+  animation: dt-menu-slide-in 240ms var(--ease-out) calc(min(var(--item-index, 0), 10) * 25ms) both;
+}
+
+.dt-accent-sweep {
+  position: relative;
+  overflow: hidden;
+}
+
+.dt-accent-sweep::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.7), transparent);
+  transform: translateX(-100%);
+  animation: dt-accent-sweep 3.8s var(--ease-in-out) infinite;
+}
+
+.dt-scroll-bob {
+  animation: dt-scroll-bob 2.8s var(--ease-in-out) infinite;
+}
+
+.dt-led-halo {
+  animation: dt-led-halo 2s var(--ease-in-out) infinite;
+}
+
+.dt-gallery-fade {
+  animation: dt-gallery-fade 220ms var(--ease-out) both;
+}
+
+.dt-slide-next {
+  animation: dt-slide-next 280ms var(--ease-out) both;
+}
+
+.dt-slide-prev {
+  animation: dt-slide-prev 280ms var(--ease-out) both;
+}
+
+.dt-sliding-pill {
+  position: absolute;
+  left: 0;
+  width: 100px;
+  transform-origin: left center;
+  transition:
+    transform var(--dur-base) var(--ease-out),
+    opacity var(--dur-fast) var(--ease-out);
+  pointer-events: none;
+}
+
+.dt-wordmark-shimmer {
+  background: linear-gradient(
+    105deg,
+    rgba(124, 92, 255, 0.08) 20%,
+    rgba(34, 211, 238, 0.16) 50%,
+    rgba(255, 122, 69, 0.08) 80%
+  );
+  background-size: 220% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  animation: shimmer 9s linear infinite;
+}
+
+.dt-marquee-track {
+  will-change: transform;
+}
+
+.dt-marquee-left {
+  animation: dt-marquee-left 24s linear infinite;
+}
+
+.dt-marquee-right {
+  animation: dt-marquee-right 26s linear infinite;
+}
+
+@keyframes dt-marquee-left {
+  0% {
+    transform: translate3d(0, 0, 0);
+  }
+  100% {
+    transform: translate3d(-50%, 0, 0);
+  }
+}
+
+@keyframes dt-marquee-right {
+  0% {
+    transform: translate3d(-50%, 0, 0);
+  }
+  100% {
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .dt-marquee-track:hover {
+    animation-play-state: paused;
+  }
+
+  .dt-btn-sweep:hover::after {
+    transform: translateX(120%);
+    transition: transform 600ms var(--ease-out);
+  }
+}
+
+.dt-check-pop {
+  display: inline-flex;
+  animation: dt-check-pop 280ms var(--ease-spring) both;
+}
+
+/* ==========================================================================
+   Hero Front-Only Continuous 3D Keyboard Motion & Interactive Gloss
+   ========================================================================== */
+.dt-hero-kb-stage {
+  perspective: 1100px;
+}
+
+.dt-hero-kb-3d {
+  transform-style: preserve-3d;
+  will-change: transform;
+  animation: dt-hero-kb-sway 6.8s ease-in-out infinite;
+}
+
+.dt-hero-kb-ambient-sheen {
+  background: linear-gradient(
+    110deg,
+    transparent 24%,
+    rgba(255, 255, 255, 0.08) 44%,
+    rgba(34, 211, 238, 0.14) 50%,
+    rgba(167, 139, 250, 0.1) 56%,
+    transparent 76%
+  );
+  background-size: 220% 100%;
+  animation: dt-hero-kb-sheen-sweep 5.2s ease-in-out infinite;
+}
+
+.dt-hero-kb-shadow {
+  transform-origin: center center;
+  will-change: transform, opacity;
+  animation: dt-hero-kb-shadow-pulse 6.8s ease-in-out infinite;
+}
+
+@keyframes dt-hero-kb-sway {
+  0%,
+  100% {
+    transform: translateY(0px) rotateX(8deg) rotateY(-7deg);
+  }
+  25% {
+    transform: translateY(-6px) rotateX(11deg) rotateY(0deg);
+  }
+  50% {
+    transform: translateY(-8px) rotateX(9deg) rotateY(7deg);
+  }
+  75% {
+    transform: translateY(-4px) rotateX(6deg) rotateY(0deg);
+  }
+}
+
+@keyframes dt-hero-kb-shadow-pulse {
+  0%,
+  100% {
+    opacity: 0.94;
+    transform: scaleX(1) scaleY(1);
+  }
+  50% {
+    opacity: 0.72;
+    transform: scaleX(0.92) scaleY(0.86);
+  }
+}
+
+@keyframes dt-hero-kb-sheen-sweep {
+  0% {
+    background-position: 160% 0;
+  }
+  50% {
+    background-position: -60% 0;
+  }
+  100% {
+    background-position: 160% 0;
+  }
+}
+
+/* ==========================================================================
+   Keyframes (GPU-composited transform & opacity by default)
+   ========================================================================== */
+@keyframes navbar-expand-ltr {
+  0% {
+    opacity: 0;
+    transform: scaleX(0.24);
+  }
+  100% {
+    opacity: 1;
+    transform: scaleX(1);
+  }
+}
+
+@keyframes logo-pop-left {
+  0% {
+    opacity: 0;
+    transform: scale(0.86);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes nav-step-in {
+  0% {
+    opacity: 0;
+    transform: translateX(-10px) scale(0.96);
+  }
+  100% {
+    opacity: 1;
+    transform: translateX(0) scale(1);
+  }
+}
+
+@keyframes hero-rise {
+  0% {
+    opacity: 0;
+    transform: translateY(18px) scale(0.985);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes dropdown-pop {
+  0% {
+    opacity: 0;
+    transform: translateY(-6px) scale(0.98);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes dt-fade-up-sm {
+  0% {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes dt-route-in {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes dt-badge-ping {
+  0% {
+    transform: scale(1);
+  }
+  50% {
+    transform: scale(1.3);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+@keyframes dt-ember-ring {
+  0% {
+    opacity: 0.9;
+    transform: scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.9);
+  }
+}
+
+@keyframes dt-number-roll {
+  0% {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes dt-ripple {
+  to {
+    transform: scale(2.5);
+    opacity: 0;
+  }
+}
+
+@keyframes dt-confirm-in {
+  from {
+    opacity: 0;
+    transform: translateY(20px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes dt-stroke-draw {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes dt-error-shake {
+  0%,
+  100% {
+    transform: translateX(0);
+  }
+  25% {
+    transform: translateX(-4px);
+  }
+  50% {
+    transform: translateX(4px);
+  }
+  75% {
+    transform: translateX(-3px);
+  }
+}
+
+@keyframes dt-ambient-float {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  50% {
+    transform: translate3d(18px, -14px, 0) scale(1.06);
+  }
+}
+
+@keyframes dt-rgb-wave {
+  0%,
+  100% {
+    opacity: 0.45;
+  }
+  50% {
+    opacity: 0.95;
+  }
+}
+
+@keyframes dt-eq-bar {
+  0% {
+    transform: scaleY(0.28);
+  }
+  100% {
+    transform: scaleY(1);
+  }
+}
+
+@keyframes dt-check-pop {
+  0% {
+    opacity: 0;
+    transform: scale(0.5);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes dt-toast-countdown {
+  from {
+    transform: scaleX(1);
+  }
+  to {
+    transform: scaleX(0);
+  }
+}
+
+@keyframes dt-menu-slide-in {
+  from {
+    opacity: 0;
+    transform: translateX(-8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+@keyframes dt-accent-sweep {
+  0% {
+    transform: translateX(-100%);
+  }
+  45%,
+  100% {
+    transform: translateX(100%);
+  }
+}
+
+@keyframes dt-scroll-bob {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-3px);
+  }
+}
+
+@keyframes dt-led-halo {
+  0%,
+  100% {
+    opacity: 0.75;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.15;
+    transform: scale(1.9);
+  }
+}
+
+@keyframes dt-gallery-fade {
+  from {
+    opacity: 0;
+    transform: scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes dt-slide-next {
+  from {
+    opacity: 0;
+    transform: translateX(22px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+@keyframes dt-slide-prev {
+  from {
+    opacity: 0;
+    transform: translateX(-22px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+/* ==========================================================================
+   Hardware Tester: Active Speaker Sound Rings & Cone Pulse (GPU-Composited)
+   ========================================================================== */
+.dt-speaker-ring {
+  animation: dt-speaker-ring 1.3s var(--ease-out) infinite;
+}
+
+.dt-speaker-cone-pulse {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: dt-speaker-cone-pulse 360ms var(--ease-in-out) infinite;
+}
+
+@keyframes dt-speaker-ring {
+  0% {
+    opacity: 0.72;
+    transform: scale(0.88);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.68);
+  }
+}
+
+@keyframes dt-speaker-cone-pulse {
+  0%,
+  100% {
+    transform: scale(1);
+  }
+  50% {
+    transform: scale(1.06);
+  }
+}
+
+/* ==========================================================================
+   Mobile RGB Light Line under "Test Gear" (Seamless 200% GPU translateX Loop)
+   ========================================================================== */
+.dt-rgb-line-wrap {
+  position: relative;
+  width: 100%;
+  height: 3.5px;
+  border-radius: 9999px;
+  overflow: hidden;
+}
+
+.dt-rgb-line-glow-wrap {
+  position: absolute;
+  inset: 0;
+  top: 1px;
+  height: 6px;
+  filter: blur(4px);
+  opacity: 0.55;
+  pointer-events: none;
+}
+
+.dt-rgb-line-track {
+  display: block;
+  width: 200%;
+  height: 100%;
+  background: linear-gradient(
+    90deg,
+    #ff3b30 0%,
+    #ff9500 6.25%,
+    #ffcc00 12.5%,
+    #22c55e 18.75%,
+    #22d3ee 25%,
+    #3b82f6 31.25%,
+    #7c5cff 37.5%,
+    #ec4899 43.75%,
+    #ff3b30 50%,
+    #ff9500 56.25%,
+    #ffcc00 62.5%,
+    #22c55e 68.75%,
+    #22d3ee 75%,
+    #3b82f6 81.25%,
+    #7c5cff 87.5%,
+    #ec4899 93.75%,
+    #ff3b30 100%
+  );
+  animation: dt-rgb-flow 7s linear infinite;
+}
+
+@keyframes dt-rgb-flow {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(-50%);
+  }
+}
+
+/* Subtle flowing RGB light glow hugging the mobile controller emblem silhouette */
+.dt-controller-rgb-aura {
+  position: absolute;
+  inset: -2.5px;
+  filter: blur(3.5px);
+  opacity: 0.42;
+  pointer-events: none;
+}
+
+.dt-controller-rgb-rim {
+  position: absolute;
+  inset: -0.75px;
+  filter: blur(0.5px);
+  opacity: 0.52;
+  pointer-events: none;
+}
+
+.dt-controller-rgb-mask {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  mask-image: url('/brand/gamedeals-logo.png');
+  -webkit-mask-image: url('/brand/gamedeals-logo.png');
+  mask-size: contain;
+  -webkit-mask-size: contain;
+  mask-repeat: no-repeat;
+  -webkit-mask-repeat: no-repeat;
+  mask-position: center;
+  -webkit-mask-position: center;
+}
+
+/* ==========================================================================
+   Spend & Unlock 3D Gift Boxes, Orbital Ring & % Coupon Choreography
+   ========================================================================== */
+.dt-gift-box-back {
+  transform-origin: 0 0;
+  will-change: transform;
+  animation: dt-gift-box-back 6.4s var(--ease-in-out) infinite;
+}
+
+.dt-gift-box-front {
+  transform-origin: 0 0;
+  will-change: transform;
+  animation: dt-gift-box-front 5s var(--ease-in-out) infinite;
+}
+
+.dt-gift-bow-pulse {
+  transform-origin: 0 -74px;
+  will-change: transform, opacity;
+  animation: dt-gift-bow-pulse 3.2s var(--ease-in-out) infinite;
+}
+
+.dt-gift-orbit-tilt {
+  transform-origin: 0 0;
+  will-change: transform;
+  animation: dt-gift-orbit-tilt 5.8s var(--ease-in-out) infinite;
+}
+
+.dt-gift-orbit-comet-back {
+  stroke-dasharray: 24 176;
+  animation: dt-gift-orbit-comet 4.2s linear infinite;
+}
+
+.dt-gift-orbit-comet-front {
+  stroke-dasharray: 24 176;
+  animation: dt-gift-orbit-comet 4.2s linear -2.1s infinite;
+}
+
+.dt-gift-orbit-spark-back {
+  stroke-dasharray: 4 196;
+  animation: dt-gift-orbit-spark 4.2s linear infinite;
+}
+
+.dt-gift-orbit-spark-front {
+  stroke-dasharray: 4 196;
+  animation: dt-gift-orbit-spark 4.2s linear -2.1s infinite;
+}
+
+.dt-gift-percent-float {
+  transform-origin: 0 0;
+  will-change: transform;
+  animation: dt-gift-percent-float 5.6s var(--ease-in-out) infinite;
+}
+
+.dt-gift-percent-sheen {
+  will-change: transform;
+  animation: dt-gift-percent-sheen 3.8s var(--ease-in-out) infinite;
+}
+
+.dt-gift-star-twinkle {
+  transform-origin: 0 0;
+  will-change: transform, opacity;
+  animation: dt-gift-star-twinkle 3.4s var(--ease-in-out) infinite;
+}
+
+.dt-gift-ray-pulse {
+  will-change: opacity;
+  animation: dt-gift-ray-pulse 5.5s var(--ease-in-out) infinite;
+}
+
+@keyframes dt-gift-box-back {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0) rotate(6deg);
+  }
+  50% {
+    transform: translate3d(-3px, -8px, 0) rotate(9deg);
+  }
+}
+
+@keyframes dt-gift-box-front {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0) rotate(-4deg) scale(1);
+  }
+  50% {
+    transform: translate3d(3px, -10px, 0) rotate(-1.5deg) scale(1.015);
+  }
+}
+
+@keyframes dt-gift-bow-pulse {
+  0%,
+  100% {
+    opacity: 0.72;
+    transform: scale(0.96);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.08);
+  }
+}
+
+@keyframes dt-gift-orbit-tilt {
+  0%,
+  100% {
+    transform: rotate(-14deg) scaleX(1) scaleY(1);
+  }
+  50% {
+    transform: rotate(-10.5deg) scaleX(1.02) scaleY(1.07);
+  }
+}
+
+@keyframes dt-gift-orbit-comet {
+  from {
+    stroke-dashoffset: 24;
+  }
+  to {
+    stroke-dashoffset: -176;
+  }
+}
+
+@keyframes dt-gift-orbit-spark {
+  from {
+    stroke-dashoffset: 4;
+  }
+  to {
+    stroke-dashoffset: -196;
+  }
+}
+
+@keyframes dt-gift-percent-float {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0) rotate(-13deg) scale(1);
+  }
+  25% {
+    transform: translate3d(5px, -9px, 0) rotate(-7deg) scale(1.04);
+  }
+  50% {
+    transform: translate3d(-2px, -14px, 0) rotate(-15deg) scale(1.06);
+  }
+  75% {
+    transform: translate3d(-6px, -6px, 0) rotate(-18deg) scale(1.02);
+  }
+}
+
+@keyframes dt-gift-percent-sheen {
+  0% {
+    transform: translateX(-115px);
+  }
+  42%,
+  100% {
+    transform: translateX(115px);
+  }
+}
+
+@keyframes dt-gift-star-twinkle {
+  0%,
+  100% {
+    opacity: 0.7;
+    transform: scale(0.84) rotate(0deg);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.2) rotate(24deg);
+  }
+}
+
+@keyframes dt-gift-ray-pulse {
+  0%,
+  100% {
+    opacity: 0.45;
+  }
+  50% {
+    opacity: 0.88;
+  }
+}
+
+/* ==========================================================================
+   Reduced Motion Guards (Simple opacity fades <=150ms only)
+   ========================================================================== */
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  .dt-reveal {
+    opacity: 1;
+    transform: none;
+    transition: opacity 120ms ease;
+  }
+
+  .dt-marquee-track,
+  .dt-marquee-left,
+  .dt-marquee-right,
+  .dt-ambient-float,
+  .dt-rgb-wave,
+  .dt-eq-bar,
+  .dt-monitor-scan,
+  .dt-key-wave,
+  .dt-float-gentle,
+  .dt-spotlight-brand,
+  .dt-spotlight-bar,
+  .dt-promo-sheen::before,
+  .dt-wordmark-shimmer,
+  .dt-skeleton,
+  .dt-scroll-bob,
+  .dt-led-halo,
+  .dt-speaker-ring,
+  .dt-speaker-cone-pulse,
+  .dt-rgb-line-track,
+  .dt-accent-sweep::after,
+  .dt-toast-countdown,
+  .dt-topgear-movie-pan,
+  .dt-promo-mouse-float,
+  .dt-promo-kb-float,
+  .dt-hero-kb-3d,
+  .dt-hero-kb-ambient-sheen,
+  .dt-hero-kb-shadow,
+  .dt-gift-box-back,
+  .dt-gift-box-front,
+  .dt-gift-bow-pulse,
+  .dt-gift-orbit-tilt,
+  .dt-gift-orbit-comet-back,
+  .dt-gift-orbit-comet-front,
+  .dt-gift-orbit-spark-back,
+  .dt-gift-orbit-spark-front,
+  .dt-gift-percent-float,
+  .dt-gift-percent-sheen,
+  .dt-gift-star-twinkle,
+  .dt-gift-ray-pulse {
+    animation: none !important;
+  }
+
+  .dt-product-card,
+  .dt-product-card:hover {
+    transform: none !important;
+  }
+
+  *,
+  *::before,
+  *::after {
+    animation-duration: 120ms !important;
+    animation-delay: 0ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 120ms !important;
+    transition-delay: 0ms !important;
+  }
+}

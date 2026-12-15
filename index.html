@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en" class="dark">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <script>
+      (function () {
+        try {
+          var nextKey = 'gamedeals_theme_v1';
+          // Legacy theme key fallback so returning visitors keep saved theme before first paint
+          var legacyKeys = ['dopetech_theme_v1', 'hexgear_' + 'theme_v1'];
+          var raw = localStorage.getItem(nextKey);
+          if (raw === null) {
+            for (var i = 0; i < legacyKeys.length; i++) {
+              var oldRaw = localStorage.getItem(legacyKeys[i]);
+              if (oldRaw !== null) {
+                localStorage.setItem(nextKey, oldRaw);
+                localStorage.removeItem(legacyKeys[i]);
+                raw = oldRaw;
+                break;
+              }
+            }
+          }
+          var parsed = raw ? JSON.parse(raw) : null;
+          var theme =
+            parsed === 'light' || parsed === 'dark'
+              ? parsed
+              : window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches
+                ? 'light'
+                : 'dark';
+          document.documentElement.classList.toggle('dark', theme === 'dark');
+        } catch (e) {
+          document.documentElement.classList.add('dark');
+        }
+      })();
+    </script>
+    <meta
+      name="description"
+      content="GAME DEALS — Nepal Gear Store. Level up your setup with genuine gaming keyboards, ultralight mice, monitors, and desk accessories delivered across Nepal."
+    />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="GAME DEALS" />
+    <meta property="og:title" content="GAME DEALS | Build Your Battlestation" />
+    <meta
+      property="og:description"
+      content="Nepal Gear Store — Genuine gaming gear, delivered across Nepal in NPR."
+    />
+    <meta property="og:image" content="/brand/gamedeals-logo.png?v=gd2" />
+    <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png?v=gd2" />
+    <link rel="icon" type="image/png" sizes="16x16" href="/favicon-16.png?v=gd2" />
+    <link rel="icon" href="/favicon.ico?v=gd2" sizes="any" />
+    <link rel="shortcut icon" href="/favicon.ico?v=gd2" />
+    <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png?v=gd2" />
+    <link rel="manifest" href="/site.webmanifest?v=gd2" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;600&family=Space+Grotesk:wght@600;700&display=swap"
+      rel="stylesheet"
+    />
+    <title>GAME DEALS | Build Your Battlestation</title>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.jsx"></script>
+  </body>
+</html>

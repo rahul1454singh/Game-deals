@@ -1,0 +1,129 @@
+/**
+ * @file src/styles/design-tokens.css
+ * @description CSS custom properties (hex + RGB channels for Tailwind opacity utilities) for GAME DEALS's Plasma + Ember dark and light themes.
+ * @layer Styles
+ * @usedBy src/styles/global.css and tailwind.config.js semantic color mappings.
+ */
+
+:root {
+  /* Light Theme Tokens */
+  --rgb-bg: 247 248 251;
+  --rgb-surface: 255 255 255;
+  --rgb-surface-2: 238 241 246;
+  --rgb-border: 220 225 235;
+  --rgb-text: 17 20 27;
+  --rgb-text-muted: 82 91 108;
+
+  --color-bg: #f7f8fb;
+  --color-surface: #ffffff;
+  --color-surface-2: #eef1f6;
+  --color-border: #dce1eb;
+  --color-text: #11141b;
+  --color-text-muted: #525b6c;
+
+  /* Light Plasma + Ember + Signal Accents */
+  --rgb-primary: 107 71 245;
+  --rgb-primary-hover: 88 53 223;
+  --rgb-primary-text: 88 53 223;
+  --color-primary: #6b47f5;
+  --color-primary-hover: #5835df;
+  --color-primary-text: #5835df;
+  --primary-glow: rgba(107, 71, 245, 0.28);
+
+  --rgb-accent: 229 96 43;
+  --rgb-accent-hover: 204 77 27;
+  --rgb-accent-text: 194 65 12;
+  --color-accent: #e5602b;
+  --color-accent-hover: #cc4d1b;
+  --color-accent-text: #c2410c;
+  --accent-glow: rgba(229, 96, 43, 0.28);
+
+  --rgb-signal: 8 145 178;
+  --rgb-signal-text: 14 116 144;
+  --color-signal: #0891b2;
+  --color-signal-text: #0e7490;
+
+  --rgb-success: 34 197 94;
+  --rgb-success-text: 22 101 52;
+  --color-success: #22c55e;
+  --color-success-text: #166534;
+
+  --rgb-warning: 245 158 11;
+  --rgb-warning-text: 146 64 14;
+  --color-warning: #f59e0b;
+  --color-warning-text: #92400e;
+
+  --rgb-danger: 239 68 68;
+  --rgb-danger-text: 185 28 28;
+  --color-danger: #ef4444;
+  --color-danger-text: #b91c1c;
+
+  /* Signature Gradients */
+  --brand-gradient: linear-gradient(135deg, #7c5cff, #22d3ee);
+  --deal-gradient: linear-gradient(135deg, #7c5cff, #ff4d8d 55%, #ff7a45);
+  --hero-gradient: var(--brand-gradient);
+
+  /* Typography & Layout Tokens */
+  --font-heading: 'Space Grotesk', system-ui, sans-serif;
+  --font-body: 'Inter', system-ui, sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, monospace;
+  --container-max: 1280px;
+  --radius-control: 8px;
+  --radius-card: 16px;
+  --radius-pill: 999px;
+  --transition-fast: 120ms var(--ease-out);
+  --transition-base: 200ms var(--ease-out);
+}
+
+html.dark {
+  /* Dark Plasma + Ember Gaming Theme Tokens */
+  --rgb-bg: 11 13 18;
+  --rgb-surface: 18 21 28;
+  --rgb-surface-2: 26 30 40;
+  --rgb-border: 38 43 56;
+  --rgb-text: 242 244 248;
+  --rgb-text-muted: 154 163 178;
+
+  --color-bg: #0b0d12;
+  --color-surface: #12151c;
+  --color-surface-2: #1a1e28;
+  --color-border: #262b38;
+  --color-text: #f2f4f8;
+  --color-text-muted: #9aa3b2;
+
+  --rgb-primary: 124 92 255;
+  --rgb-primary-hover: 106 73 240;
+  --rgb-primary-text: 155 132 255;
+  --color-primary: #7c5cff;
+  --color-primary-hover: #6a49f0;
+  --color-primary-text: #9b84ff;
+  --primary-glow: rgba(124, 92, 255, 0.35);
+
+  --rgb-accent: 255 122 69;
+  --rgb-accent-hover: 242 101 47;
+  --rgb-accent-text: 255 122 69;
+  --color-accent: #ff7a45;
+  --color-accent-hover: #f2652f;
+  --color-accent-text: #ff7a45;
+  --accent-glow: rgba(255, 122, 69, 0.35);
+
+  --rgb-signal: 34 211 238;
+  --rgb-signal-text: 34 211 238;
+  --color-signal: #22d3ee;
+  --color-signal-text: #22d3ee;
+
+  --rgb-success: 34 197 94;
+  --rgb-success-text: 34 197 94;
+  --color-success: #22c55e;
+  --color-success-text: #22c55e;
+
+  --rgb-warning: 245 158 11;
+  --rgb-warning-text: 245 158 11;
+  --color-warning: #f59e0b;
+  --color-warning-text: #f59e0b;
+
+  --rgb-danger: 239 68 68;
+  --rgb-danger-text: 248 113 113;
+  --color-danger: #ef4444;
+  --color-danger-text: #f87171;
+}

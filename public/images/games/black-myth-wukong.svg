@@ -1,0 +1,55 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300" width="400" height="300" role="img" aria-label="Black Myth: Wukong cover art">
+  <defs>
+    <linearGradient id="bg-black-myth-wukong" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#2B1308" />
+      <stop offset="100%" stop-color="#09090D" />
+    </linearGradient>
+    <radialGradient id="glow-black-myth-wukong" cx="50%" cy="42%" r="55%">
+      <stop offset="0%" stop-color="#FF7A45" stop-opacity="0.45" />
+      <stop offset="65%" stop-color="#FACC15" stop-opacity="0.14" />
+      <stop offset="100%" stop-color="#09090D" stop-opacity="0" />
+    </radialGradient>
+    <linearGradient id="accent-black-myth-wukong" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#FF7A45" />
+      <stop offset="100%" stop-color="#FACC15" />
+    </linearGradient>
+    <linearGradient id="scrim-black-myth-wukong" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#07090E" stop-opacity="0" />
+      <stop offset="55%" stop-color="#07090E" stop-opacity="0.35" />
+      <stop offset="100%" stop-color="#07090E" stop-opacity="0.92" />
+    </linearGradient>
+  </defs>
+
+  <!-- Base Atmospheric Backdrop -->
+  <rect width="400" height="300" fill="url(#bg-black-myth-wukong)" />
+  <rect width="400" height="300" fill="url(#glow-black-myth-wukong)" />
+
+  <!-- Subtle architectural grid -->
+  <g stroke="#FFFFFF" stroke-opacity="0.05" stroke-width="1">
+    <path d="M0 60 H400 M0 120 H400 M0 180 H400 M0 240 H400" />
+    <path d="M80 0 V300 M160 0 V300 M240 0 V300 M320 0 V300" />
+  </g>
+
+  <!-- Custom Game Artwork Motif -->
+  
+      <!-- Golden Halo & Ruyi Jingu Bang Staff -->
+      <circle cx="200" cy="116" r="58" fill="none" stroke="url(#accent-black-myth-wukong)" stroke-width="2" stroke-dasharray="10 6" />
+      <line x1="126" y1="168" x2="274" y2="64" stroke="url(#accent-black-myth-wukong)" stroke-width="7" stroke-linecap="round" />
+      <!-- Golden Headband Crown (Jingu) -->
+      <path d="M158 118 C164 84, 236 84, 242 118 C226 106, 212 108, 200 116 C188 108, 174 106, 158 118 Z" fill="none" stroke="#FACC15" stroke-width="4" stroke-linejoin="round" />
+      <circle cx="200" cy="116" r="8" fill="#FF7A45" />
+    
+
+  <!-- Bottom Cinematic Scrim -->
+  <rect width="400" height="300" fill="url(#scrim-black-myth-wukong)" />
+
+  <!-- Top Frame Accent Bar & Tier Pill -->
+  <rect x="0" y="0" width="400" height="4" fill="url(#accent-black-myth-wukong)" />
+  <rect x="18" y="18" width="94" height="22" rx="11" fill="#0B0D12" fill-opacity="0.78" stroke="#FF7A45" stroke-opacity="0.65" stroke-width="1" />
+  <text x="65" y="33" text-anchor="middle" fill="#F2F4F8" font-family="system-ui, -apple-system, Segoe UI, sans-serif" font-size="10" font-weight="700" letter-spacing="1.2">TIER 3 · AAA</text>
+
+  <!-- Title & Genre Lockup -->
+  <text x="20" y="236" fill="#FFFFFF" font-family="system-ui, -apple-system, Segoe UI, sans-serif" font-size="22" font-weight="800" letter-spacing="-0.4">Black Myth:</text>
+  <text x="20" y="260" fill="#FFFFFF" font-family="system-ui, -apple-system, Segoe UI, sans-serif" font-size="22" font-weight="800" letter-spacing="-0.4">Wukong</text>
+  <text x="20" y="281" fill="#FF7A45" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5" font-weight="600" letter-spacing="1">MYTHOLOGY ACTION RPG</text>
+</svg>

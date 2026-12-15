@@ -1,0 +1,58 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300" width="400" height="300" role="img" aria-label="The Witcher 3: Wild Hunt cover art">
+  <defs>
+    <linearGradient id="bg-witcher-3" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#121B28" />
+      <stop offset="100%" stop-color="#090C12" />
+    </linearGradient>
+    <radialGradient id="glow-witcher-3" cx="50%" cy="42%" r="55%">
+      <stop offset="0%" stop-color="#38BDF8" stop-opacity="0.45" />
+      <stop offset="65%" stop-color="#EF4444" stop-opacity="0.14" />
+      <stop offset="100%" stop-color="#090C12" stop-opacity="0" />
+    </radialGradient>
+    <linearGradient id="accent-witcher-3" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#38BDF8" />
+      <stop offset="100%" stop-color="#EF4444" />
+    </linearGradient>
+    <linearGradient id="scrim-witcher-3" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#07090E" stop-opacity="0" />
+      <stop offset="55%" stop-color="#07090E" stop-opacity="0.35" />
+      <stop offset="100%" stop-color="#07090E" stop-opacity="0.92" />
+    </linearGradient>
+  </defs>
+
+  <!-- Base Atmospheric Backdrop -->
+  <rect width="400" height="300" fill="url(#bg-witcher-3)" />
+  <rect width="400" height="300" fill="url(#glow-witcher-3)" />
+
+  <!-- Subtle architectural grid -->
+  <g stroke="#FFFFFF" stroke-opacity="0.05" stroke-width="1">
+    <path d="M0 60 H400 M0 120 H400 M0 180 H400 M0 240 H400" />
+    <path d="M80 0 V300 M160 0 V300 M240 0 V300 M320 0 V300" />
+  </g>
+
+  <!-- Custom Game Artwork Motif -->
+  
+      <!-- Crossed Silver & Steel Swords -->
+      <line x1="126" y1="54" x2="274" y2="176" stroke="#94A3B8" stroke-width="5" stroke-linecap="round" />
+      <line x1="274" y1="54" x2="126" y2="176" stroke="url(#accent-witcher-3)" stroke-width="5" stroke-linecap="round" />
+      <!-- Wolf School Medallion -->
+      <polygon points="200,72 238,108 224,154 200,168 176,154 162,108" fill="#10151F" stroke="#E2E8F0" stroke-width="2.5" />
+      <polygon points="172,96 184,66 194,88" fill="#1E293B" stroke="#E2E8F0" stroke-width="1.5" />
+      <polygon points="228,96 216,66 206,88" fill="#1E293B" stroke="#E2E8F0" stroke-width="1.5" />
+      <circle cx="188" cy="114" r="4" fill="#EF4444" />
+      <circle cx="212" cy="114" r="4" fill="#38BDF8" />
+    
+
+  <!-- Bottom Cinematic Scrim -->
+  <rect width="400" height="300" fill="url(#scrim-witcher-3)" />
+
+  <!-- Top Frame Accent Bar & Tier Pill -->
+  <rect x="0" y="0" width="400" height="4" fill="url(#accent-witcher-3)" />
+  <rect x="18" y="18" width="94" height="22" rx="11" fill="#0B0D12" fill-opacity="0.78" stroke="#38BDF8" stroke-opacity="0.65" stroke-width="1" />
+  <text x="65" y="33" text-anchor="middle" fill="#F2F4F8" font-family="system-ui, -apple-system, Segoe UI, sans-serif" font-size="10" font-weight="700" letter-spacing="1.2">TIER 2 · AA PICK</text>
+
+  <!-- Title & Genre Lockup -->
+  <text x="20" y="236" fill="#FFFFFF" font-family="system-ui, -apple-system, Segoe UI, sans-serif" font-size="22" font-weight="800" letter-spacing="-0.4">The Witcher 3:</text>
+  <text x="20" y="260" fill="#FFFFFF" font-family="system-ui, -apple-system, Segoe UI, sans-serif" font-size="22" font-weight="800" letter-spacing="-0.4">Wild Hunt</text>
+  <text x="20" y="281" fill="#38BDF8" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5" font-weight="600" letter-spacing="1">ACTION RPG</text>
+</svg>

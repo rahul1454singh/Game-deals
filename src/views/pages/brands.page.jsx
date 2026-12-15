@@ -1,0 +1,71 @@
+/**
+ * @file src/views/pages/brands.page.jsx
+ * @description Partner tech & gaming brands directory (/brands) linking to filtered /brands/:brand views.
+ * @layer View
+ * @usedBy AppRoutes.
+ */
+
+import { ArrowRight } from 'lucide-react';
+import { Link } from 'react-router-dom';
+import { ROUTE_PATHS, buildBrandRoute } from '../../constants/route-paths.constant.js';
+import { getBrandsSync, getProductsCatalogSync } from '../../services/product.service.js';
+
+/**
+ * Renders the full partner brand directory.
+ * @returns {JSX.Element} Brands page view.
+ */
+export function BrandsPage() {
+  const brands = getBrandsSync();
+  const catalog = getProductsCatalogSync();
+
+  return (
+    <div className="dt-container space-y-8 py-8 md:py-12">
+      <div className="space-y-2 border-b border-border pb-6">
+        <nav aria-label="Breadcrumb" className="text-xs text-text-muted">
+          <Link to={ROUTE_PATHS.HOME} className="hover:text-text">
+            Home
+          </Link>
+          <span className="mx-2">/</span>
+          <span className="text-text">Brands</span>
+        </nav>
+        <h1 className="font-heading text-3xl font-bold text-text md:text-4xl">
+          Tech & Gaming Brands in Nepal
+        </h1>
+        <p className="max-w-2xl text-sm text-text-muted">
+          Shop genuine peripherals from trusted international and enthusiast hardware brands.
+        </p>
+      </div>
+
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        {brands.map((brand) => {
+          const count = catalog.filter((p) => p.brandSlug === brand.slug).length;
+          return (
+            <Link
+              key={brand.id}
+              to={buildBrandRoute(brand.slug)}
+              className="dt-card dt-card-interactive group flex flex-col justify-between p-5"
+            >
+              <div className="space-y-2">
+                <div className="flex items-center justify-between">
+                  <h2 className="font-heading text-xl font-bold text-text">{brand.name}</h2>
+                  <span className="font-mono text-xs text-signal-text">{count} items</span>
+                </div>
+                <p className="text-[11px] font-semibold uppercase tracking-wider text-primary-text">
+                  {brand.origin}
+                </p>
+                <p className="text-xs leading-relaxed text-text-muted">{brand.tagline}</p>
+              </div>
+              <span className="mt-4 inline-flex items-center gap-1 text-xs font-semibold text-primary-text">
+                Shop {brand.name}
+                <ArrowRight
+                  className="h-3.5 w-3.5 transition-transform duration-200 group-hover:translate-x-1"
+                  aria-hidden="true"
+                />
+              </span>
+            </Link>
+          );
+        })}
+      </div>
+    </div>
+  );
+}

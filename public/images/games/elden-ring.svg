@@ -1,0 +1,55 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300" width="400" height="300" role="img" aria-label="Elden Ring cover art">
+  <defs>
+    <linearGradient id="bg-elden-ring" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#271E0A" />
+      <stop offset="100%" stop-color="#090A0E" />
+    </linearGradient>
+    <radialGradient id="glow-elden-ring" cx="50%" cy="42%" r="55%">
+      <stop offset="0%" stop-color="#F59E0B" stop-opacity="0.45" />
+      <stop offset="65%" stop-color="#FACC15" stop-opacity="0.14" />
+      <stop offset="100%" stop-color="#090A0E" stop-opacity="0" />
+    </radialGradient>
+    <linearGradient id="accent-elden-ring" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#F59E0B" />
+      <stop offset="100%" stop-color="#FACC15" />
+    </linearGradient>
+    <linearGradient id="scrim-elden-ring" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#07090E" stop-opacity="0" />
+      <stop offset="55%" stop-color="#07090E" stop-opacity="0.35" />
+      <stop offset="100%" stop-color="#07090E" stop-opacity="0.92" />
+    </linearGradient>
+  </defs>
+
+  <!-- Base Atmospheric Backdrop -->
+  <rect width="400" height="300" fill="url(#bg-elden-ring)" />
+  <rect width="400" height="300" fill="url(#glow-elden-ring)" />
+
+  <!-- Subtle architectural grid -->
+  <g stroke="#FFFFFF" stroke-opacity="0.05" stroke-width="1">
+    <path d="M0 60 H400 M0 120 H400 M0 180 H400 M0 240 H400" />
+    <path d="M80 0 V300 M160 0 V300 M240 0 V300 M320 0 V300" />
+  </g>
+
+  <!-- Custom Game Artwork Motif -->
+  
+      <!-- Shattered Golden Great Runes -->
+      <circle cx="200" cy="108" r="40" fill="none" stroke="url(#accent-elden-ring)" stroke-width="3.5" />
+      <circle cx="178" cy="134" r="34" fill="none" stroke="#F59E0B" stroke-width="3" opacity="0.9" />
+      <circle cx="222" cy="134" r="34" fill="none" stroke="#FACC15" stroke-width="3" opacity="0.9" />
+      <line x1="200" y1="54" x2="200" y2="178" stroke="url(#accent-elden-ring)" stroke-width="3.5" stroke-linecap="round" />
+      <path d="M156 96 Q200 116 244 96" fill="none" stroke="#FACC15" stroke-width="3" stroke-linecap="round" />
+    
+
+  <!-- Bottom Cinematic Scrim -->
+  <rect width="400" height="300" fill="url(#scrim-elden-ring)" />
+
+  <!-- Top Frame Accent Bar & Tier Pill -->
+  <rect x="0" y="0" width="400" height="4" fill="url(#accent-elden-ring)" />
+  <rect x="18" y="18" width="94" height="22" rx="11" fill="#0B0D12" fill-opacity="0.78" stroke="#F59E0B" stroke-opacity="0.65" stroke-width="1" />
+  <text x="65" y="33" text-anchor="middle" fill="#F2F4F8" font-family="system-ui, -apple-system, Segoe UI, sans-serif" font-size="10" font-weight="700" letter-spacing="1.2">TIER 3 · AAA</text>
+
+  <!-- Title & Genre Lockup -->
+  <text x="20" y="254" fill="#FFFFFF" font-family="system-ui, -apple-system, Segoe UI, sans-serif" font-size="22" font-weight="800" letter-spacing="-0.4">Elden Ring</text>
+  
+  <text x="20" y="281" fill="#F59E0B" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5" font-weight="600" letter-spacing="1">DARK FANTASY RPG</text>
+</svg>

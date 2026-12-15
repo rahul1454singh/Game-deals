@@ -1,0 +1,55 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300" width="400" height="300" role="img" aria-label="God of War Ragnarök cover art">
+  <defs>
+    <linearGradient id="bg-god-of-war-ragnarok" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#0E2036" />
+      <stop offset="100%" stop-color="#080B12" />
+    </linearGradient>
+    <radialGradient id="glow-god-of-war-ragnarok" cx="50%" cy="42%" r="55%">
+      <stop offset="0%" stop-color="#38BDF8" stop-opacity="0.45" />
+      <stop offset="65%" stop-color="#94A3B8" stop-opacity="0.14" />
+      <stop offset="100%" stop-color="#080B12" stop-opacity="0" />
+    </radialGradient>
+    <linearGradient id="accent-god-of-war-ragnarok" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#38BDF8" />
+      <stop offset="100%" stop-color="#94A3B8" />
+    </linearGradient>
+    <linearGradient id="scrim-god-of-war-ragnarok" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#07090E" stop-opacity="0" />
+      <stop offset="55%" stop-color="#07090E" stop-opacity="0.35" />
+      <stop offset="100%" stop-color="#07090E" stop-opacity="0.92" />
+    </linearGradient>
+  </defs>
+
+  <!-- Base Atmospheric Backdrop -->
+  <rect width="400" height="300" fill="url(#bg-god-of-war-ragnarok)" />
+  <rect width="400" height="300" fill="url(#glow-god-of-war-ragnarok)" />
+
+  <!-- Subtle architectural grid -->
+  <g stroke="#FFFFFF" stroke-opacity="0.05" stroke-width="1">
+    <path d="M0 60 H400 M0 120 H400 M0 180 H400 M0 240 H400" />
+    <path d="M80 0 V300 M160 0 V300 M240 0 V300 M320 0 V300" />
+  </g>
+
+  <!-- Custom Game Artwork Motif -->
+  
+      <!-- Norse Omega Symbol + Leviathan Frost Axe -->
+      <path d="M164 160 H144 A60 60 0 1 1 256 160 H236" fill="none" stroke="url(#accent-god-of-war-ragnarok)" stroke-width="11" stroke-linecap="round" />
+      <!-- Leviathan Axe Blade -->
+      <line x1="200" y1="54" x2="200" y2="178" stroke="#E2E8F0" stroke-width="5" stroke-linecap="round" />
+      <path d="M200 72 C226 68, 242 82, 238 110 C224 106, 210 100, 200 98 Z" fill="#38BDF8" stroke="#E2E8F0" stroke-width="1.5" />
+      <circle cx="200" cy="116" r="5" fill="#94A3B8" />
+    
+
+  <!-- Bottom Cinematic Scrim -->
+  <rect width="400" height="300" fill="url(#scrim-god-of-war-ragnarok)" />
+
+  <!-- Top Frame Accent Bar & Tier Pill -->
+  <rect x="0" y="0" width="400" height="4" fill="url(#accent-god-of-war-ragnarok)" />
+  <rect x="18" y="18" width="94" height="22" rx="11" fill="#0B0D12" fill-opacity="0.78" stroke="#38BDF8" stroke-opacity="0.65" stroke-width="1" />
+  <text x="65" y="33" text-anchor="middle" fill="#F2F4F8" font-family="system-ui, -apple-system, Segoe UI, sans-serif" font-size="10" font-weight="700" letter-spacing="1.2">TIER 3 · AAA</text>
+
+  <!-- Title & Genre Lockup -->
+  <text x="20" y="236" fill="#FFFFFF" font-family="system-ui, -apple-system, Segoe UI, sans-serif" font-size="22" font-weight="800" letter-spacing="-0.4">God of War</text>
+  <text x="20" y="260" fill="#FFFFFF" font-family="system-ui, -apple-system, Segoe UI, sans-serif" font-size="22" font-weight="800" letter-spacing="-0.4">Ragnarök</text>
+  <text x="20" y="281" fill="#38BDF8" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5" font-weight="600" letter-spacing="1">NORSE ACTION-ADVENTURE</text>
+</svg>
