@@ -30,6 +30,12 @@ import { Button } from '../common/button.view.jsx';
 import { Reveal } from '../common/reveal.view.jsx';
 import { FreeGamesGiftStage } from './free-games-gift-stage.view.jsx';
 
+const TIER_COPY_MAP = {
+  1: { title: '1 Free Indie Game', subtitle: 'Spend NPR 5,000+' },
+  2: { title: '1 Free AA Game', subtitle: 'Spend NPR 15,000+' },
+  3: { title: '2 Free Games (AAA)', subtitle: 'Spend NPR 30,000+' },
+};
+
 const TIER_THEME_MAP = {
   1: {
     Icon: Crown,
@@ -81,13 +87,13 @@ function NeonGamepadTile({ color, glow, tileClass }) {
   return (
     <span
       aria-hidden="true"
-      className={`flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl border transition-transform duration-200 group-hover:scale-105 sm:h-16 sm:w-16 ${tileClass}`}
+      className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border transition-transform duration-200 group-hover:scale-105 sm:h-12 sm:w-12 ${tileClass}`}
     >
       <svg
         viewBox="0 0 48 34"
-        className="h-9 w-11 sm:h-10 sm:w-12"
+        className="h-6 w-7 sm:h-7 sm:w-8"
         fill="none"
-        style={{ filter: `drop-shadow(0 0 7px ${glow})` }}
+        style={{ filter: `drop-shadow(0 0 6px ${glow})` }}
       >
         <path
           d="M14.5 6.5H33.5C38.8 6.5 42.6 10.7 43.9 17.5L45.1 24C45.8 27.4 43.1 30.2 39.8 29.5C37.7 29.1 35.9 27.4 34.4 25.1C33.1 23.1 31.3 22 29.1 22H18.9C16.7 22 14.9 23.1 13.6 25.1C12.1 27.4 10.3 29.1 8.2 29.5C4.9 30.2 2.2 27.4 2.9 24L4.1 17.5C5.4 10.7 9.2 6.5 14.5 6.5Z"
@@ -258,28 +264,28 @@ export function FreeGamesPromoBanner({ variant = 'home' }) {
 
   const selectButtonLabel =
     remainingPicks > 0
-      ? `Select Free Game (${remainingPicks} Unlocked)`
+      ? `Select Free Game (${remainingPicks})`
       : tierStatus.activeTier > 0
-        ? `Select Free Game (${selectedFreeGames.length}/${tierStatus.maxPicks} Claimed)`
+        ? `Select Free Game (${selectedFreeGames.length}/${tierStatus.maxPicks})`
         : 'Select Free Game';
 
   const spinButtonLabel = trialStatus.canClaimTrial
     ? 'Grab Free 3 Spins'
     : spins.totalSpins > 0
-      ? `Play Spin Game (${spins.totalSpins})`
+      ? `Play Spin (${spins.totalSpins})`
       : trialStatus.cooldownActive
-        ? `Spin Reset ${cooldownFormatted}`
-        : 'Spin the Board';
+        ? `Reset ${cooldownFormatted}`
+        : 'Spin Board';
 
   return (
-    <section id="free-games-promo" className="py-8 md:py-10">
+    <section id="free-games-promo" className="py-5 md:py-6">
       <div className="dt-container">
         <Reveal index={0}>
           <div
             ref={bannerRef}
             onMouseMove={handleBannerMouseMove}
             onMouseLeave={handleBannerMouseLeave}
-            className="relative overflow-hidden rounded-[24px] border border-[#6D4AFF]/40 bg-[#080B18] p-5 text-white shadow-[0_24px_60px_-20px_rgba(109,74,255,0.45)] sm:p-8"
+            className="relative overflow-hidden rounded-[20px] border border-[#6D4AFF]/40 bg-[#080B18] p-4 text-white shadow-[0_20px_50px_-20px_rgba(109,74,255,0.45)] sm:p-5 lg:p-6"
             style={{
               background:
                 'radial-gradient(circle at 86% 42%, rgba(124, 58, 237, 0.44) 0%, rgba(59, 29, 142, 0.24) 36%, rgba(8, 11, 24, 0) 68%), radial-gradient(circle at 88% 88%, rgba(139, 92, 246, 0.34) 0%, rgba(17, 14, 42, 0) 52%), linear-gradient(115deg, #070A15 0%, #0D1025 48%, #1E1348 82%, #311773 100%)',
@@ -288,69 +294,68 @@ export function FreeGamesPromoBanner({ variant = 'home' }) {
             {/* Subtle Cosmic Violet Corner Glows */}
             <div
               aria-hidden="true"
-              className="pointer-events-none absolute -right-16 -top-16 h-64 w-64 rounded-full bg-[#7C5CFF]/25 blur-3xl"
+              className="pointer-events-none absolute -right-14 -top-14 h-52 w-52 rounded-full bg-[#7C5CFF]/25 blur-3xl"
             />
             <div
               aria-hidden="true"
-              className="pointer-events-none absolute -bottom-16 right-8 h-56 w-56 rounded-full bg-[#A855F7]/20 blur-3xl"
+              className="pointer-events-none absolute -bottom-14 right-8 h-44 w-44 rounded-full bg-[#A855F7]/20 blur-3xl"
             />
 
-            <div className="relative space-y-6">
-              {/* Upper Stage: Badges + Headline/Copy + Action Buttons + Animated 3D Gift Scene */}
-              <div className="relative flex flex-col gap-5 lg:min-h-[268px]">
-                {/* Top Row: Left Badges + Right Action Buttons */}
-                <div className="relative z-30 flex flex-col justify-between gap-4 lg:flex-row lg:items-start">
-                  {/* Left Stacked Status Badges */}
-                  <div className="flex flex-col items-start gap-2">
-                    <span className="inline-flex items-center gap-1.5 rounded-full border border-[#7C5CFF]/55 bg-[#1B1540]/85 px-3.5 py-1 text-[11px] font-bold uppercase tracking-[0.09em] text-[#ECE9FF] shadow-sm">
-                      <Gift className="h-3.5 w-3.5 text-[#A78BFA]" aria-hidden="true" />
-                      FREE GAMES ON GEAR ORDERS
+            <div className="relative space-y-4">
+              {/* Upper Stage: Badges + Headline/Copy + Action Buttons + Compact 3D Gift Scene */}
+              <div className="relative flex flex-col gap-3.5 lg:min-h-[176px]">
+                {/* Top Row: Inline Status Badges + Right Action Buttons */}
+                <div className="relative z-30 flex flex-col justify-between gap-3 lg:flex-row lg:items-center">
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <span className="inline-flex items-center gap-1.5 rounded-full border border-[#7C5CFF]/55 bg-[#1B1540]/85 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-[0.08em] text-[#ECE9FF]">
+                      <Gift className="h-3 w-3 text-[#A78BFA]" aria-hidden="true" />
+                      FREE DIGITAL GAMES
                     </span>
 
                     {tierStatus.activeTier > 0 ? (
-                      <span className="inline-flex items-center gap-1.5 rounded-full border border-[#22C55E]/55 bg-[#0D2B22]/85 px-3.5 py-1 text-xs font-semibold text-[#4ADE80] shadow-sm">
-                        <CheckCircle2 className="h-3.5 w-3.5 text-[#22C55E]" aria-hidden="true" />
-                        Tier {tierStatus.activeTier} Active ({selectedFreeGames.length}/
+                      <span className="inline-flex items-center gap-1 rounded-full border border-[#22C55E]/55 bg-[#0D2B22]/85 px-2.5 py-0.5 text-[11px] font-semibold text-[#4ADE80]">
+                        <CheckCircle2 className="h-3 w-3 text-[#22C55E]" aria-hidden="true" />
+                        Tier {tierStatus.activeTier} ({selectedFreeGames.length}/
                         {tierStatus.maxPicks} claimed)
                       </span>
                     ) : tierStatus.hasTestUnlock ? (
-                      <span className="inline-flex items-center gap-1.5 rounded-full border border-[#22D3EE]/55 bg-[#0D2338]/85 px-3.5 py-1 text-xs font-semibold text-[#67E8F9] shadow-sm">
-                        <Sparkles className="h-3.5 w-3.5 text-[#22D3EE]" aria-hidden="true" />
-                        Test Unlock Ready: Hollow Knight Free
+                      <span className="inline-flex items-center gap-1 rounded-full border border-[#22D3EE]/55 bg-[#0D2338]/85 px-2.5 py-0.5 text-[11px] font-semibold text-[#67E8F9]">
+                        <Sparkles className="h-3 w-3 text-[#22D3EE]" aria-hidden="true" />
+                        Test: Hollow Knight Free
                       </span>
                     ) : paidSubtotal > 0 ? (
-                      <span className="inline-flex items-center gap-1.5 rounded-full border border-[#F59E0B]/55 bg-[#2B1D0B]/85 px-3.5 py-1 text-xs font-semibold text-[#FCD34D] shadow-sm">
-                        <Sparkles className="h-3.5 w-3.5 text-[#FBBF24]" aria-hidden="true" />
-                        Add {formatPrice(tierStatus.amountToNextTier)} for Tier 1 Free Game
+                      <span className="inline-flex items-center gap-1 rounded-full border border-[#F59E0B]/55 bg-[#2B1D0B]/85 px-2.5 py-0.5 text-[11px] font-semibold text-[#FCD34D]">
+                        <Sparkles className="h-3 w-3 text-[#FBBF24]" aria-hidden="true" />
+                        Add {formatPrice(tierStatus.amountToNextTier)} for Tier 1
                       </span>
                     ) : (
-                      <span className="inline-flex items-center gap-1.5 rounded-full border border-[#22D3EE]/45 bg-[#0D2036]/85 px-3.5 py-1 text-xs font-semibold text-[#67E8F9] shadow-sm">
-                        <Sparkles className="h-3.5 w-3.5 text-[#22D3EE]" aria-hidden="true" />
-                        Worth up to NPR 17,998 FREE
+                      <span className="inline-flex items-center gap-1 rounded-full border border-[#22D3EE]/45 bg-[#0D2036]/85 px-2.5 py-0.5 text-[11px] font-semibold text-[#67E8F9]">
+                        <Sparkles className="h-3 w-3 text-[#22D3EE]" aria-hidden="true" />
+                        Up to NPR 17,998 Free
                       </span>
                     )}
                   </div>
 
-                  {/* Top-Right Action Pill Buttons */}
-                  <div className="flex flex-wrap items-center gap-2 lg:justify-end xl:gap-2.5">
+                  {/* Top-Right Compact Action Pill Buttons */}
+                  <div className="flex flex-wrap items-center gap-1.5 lg:justify-end">
                     <button
                       type="button"
                       onClick={() => openFreeGameModal(null, 'all')}
-                      className="dt-btn-sweep group inline-flex min-h-[40px] items-center gap-2 rounded-full bg-gradient-to-r from-[#7C5CFF] via-[#5E7BFF] to-[#22D3EE] px-3.5 py-2 text-xs font-bold text-white shadow-[0_8px_24px_-4px_rgba(94,123,255,0.58)] transition-all duration-200 hover:scale-[1.03] hover:brightness-110 active:scale-95 xl:min-h-[42px] xl:px-4 xl:text-[13px]"
+                      className="dt-btn-sweep group inline-flex min-h-[34px] items-center gap-1.5 rounded-full bg-gradient-to-r from-[#7C5CFF] via-[#5E7BFF] to-[#22D3EE] px-3 py-1.5 text-[11px] font-bold text-white shadow-[0_6px_18px_-4px_rgba(94,123,255,0.55)] transition-all duration-200 hover:scale-[1.03] hover:brightness-110 active:scale-95 sm:text-xs"
                     >
-                      <Gamepad2 className="h-4 w-4 shrink-0" aria-hidden="true" />
+                      <Gamepad2 className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                       <span>{selectButtonLabel}</span>
                     </button>
 
                     <button
                       type="button"
                       onClick={() => handleOpenLineup('all')}
-                      className="group inline-flex min-h-[40px] items-center gap-2 rounded-full border border-white/15 bg-[#12162A]/90 px-3.5 py-2 text-xs font-semibold text-white backdrop-blur-sm transition-all duration-200 hover:scale-[1.02] hover:border-[#7C5CFF]/65 hover:bg-[#191E38] active:scale-95 xl:min-h-[42px] xl:px-4 xl:text-[13px]"
+                      className="group inline-flex min-h-[34px] items-center gap-1.5 rounded-full border border-white/15 bg-[#12162A]/90 px-3 py-1.5 text-[11px] font-semibold text-white backdrop-blur-sm transition-all duration-200 hover:scale-[1.02] hover:border-[#7C5CFF]/65 hover:bg-[#191E38] active:scale-95 sm:text-xs"
                     >
-                      <List className="h-4 w-4 shrink-0 text-[#C4B5FD]" aria-hidden="true" />
+                      <List className="h-3.5 w-3.5 shrink-0 text-[#C4B5FD]" aria-hidden="true" />
                       <span>Preview Free Game Lineup</span>
                       <ArrowRight
-                        className="h-4 w-4 shrink-0 transition-transform duration-200 group-hover:translate-x-1"
+                        className="h-3.5 w-3.5 shrink-0 transition-transform duration-200 group-hover:translate-x-0.5"
                         aria-hidden="true"
                       />
                     </button>
@@ -358,17 +363,17 @@ export function FreeGamesPromoBanner({ variant = 'home' }) {
                     <button
                       type="button"
                       onClick={trialStatus.canClaimTrial ? claimTrialSpinCoupon : openSpinBoard}
-                      className="dt-btn-sweep group inline-flex min-h-[40px] items-center gap-2 rounded-full bg-gradient-to-r from-[#FFB020] via-[#FF8A1F] to-[#FF6B1A] px-3.5 py-2 text-xs font-bold text-[#0B0D12] shadow-[0_8px_24px_-4px_rgba(255,138,31,0.55)] transition-all duration-200 hover:scale-[1.03] hover:brightness-105 active:scale-95 xl:min-h-[42px] xl:px-4 xl:text-[13px]"
+                      className="dt-btn-sweep group inline-flex min-h-[34px] items-center gap-1.5 rounded-full bg-gradient-to-r from-[#FFB020] via-[#FF8A1F] to-[#FF6B1A] px-3 py-1.5 text-[11px] font-bold text-[#0B0D12] shadow-[0_6px_18px_-4px_rgba(255,138,31,0.5)] transition-all duration-200 hover:scale-[1.03] hover:brightness-105 active:scale-95 sm:text-xs"
                     >
-                      <Gift className="h-4 w-4 shrink-0" aria-hidden="true" />
+                      <Gift className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                       <span>{spinButtonLabel}</span>
                     </button>
                   </div>
                 </div>
 
-                {/* Headline & Subtitle (Left Column) */}
-                <div className="relative z-20 max-w-md space-y-3 lg:max-w-[445px] xl:max-w-[475px]">
-                  <h2 className="font-heading text-3xl font-extrabold leading-[1.08] tracking-tight text-white sm:text-4xl lg:text-[42px]">
+                {/* Compact Headline & Concise Subtitle */}
+                <div className="relative z-20 max-w-sm space-y-1.5 lg:max-w-[400px]">
+                  <h2 className="font-heading text-xl font-extrabold leading-[1.1] tracking-tight text-white sm:text-2xl lg:text-[26px] xl:text-[30px]">
                     Spend &amp; Unlock{' '}
                     <span className="bg-gradient-to-r from-[#8B5CF6] via-[#A855F7] to-[#7C5CFF] bg-clip-text text-transparent">
                       Free
@@ -377,23 +382,27 @@ export function FreeGamesPromoBanner({ variant = 'home' }) {
                       Digital Games
                     </span>
                   </h2>
-                  <p className="text-sm leading-relaxed text-[#CBD5E1] sm:text-[15px]">
-                    Spend more, get more — enjoy free games with your gaming gear purchase.
+                  <p className="text-xs leading-snug text-[#CBD5E1] sm:text-[13px]">
+                    Buy gear, unlock free digital games.
                   </p>
                 </div>
 
-                {/* Animated 3D Gift Boxes, Orbital Halo Ring & % Coupon Ticket */}
-                <div className="relative z-10 mx-auto h-[215px] w-full max-w-[400px] sm:h-[245px] sm:max-w-[460px] lg:pointer-events-none lg:absolute lg:-right-4 lg:top-4 lg:mx-0 lg:h-[285px] lg:w-[455px] lg:max-w-none xl:top-3 xl:h-[300px] xl:w-[520px]">
+                {/* Compact Animated 3D Gift Boxes, Orbital Halo Ring & % Coupon Ticket */}
+                <div className="relative z-10 mx-auto h-[145px] w-full max-w-[270px] sm:h-[165px] sm:max-w-[310px] lg:pointer-events-none lg:absolute lg:-right-2 lg:top-5 lg:mx-0 lg:h-[188px] lg:w-[305px] lg:max-w-none xl:top-3 xl:h-[205px] xl:w-[340px]">
                   <FreeGamesGiftStage />
                 </div>
               </div>
 
-              {/* Interactive 3-Tier Cards Row */}
-              <div className="relative z-20 grid gap-3.5 md:grid-cols-3">
+              {/* Compact Interactive 3-Tier Cards Row */}
+              <div className="relative z-20 grid gap-2.5 md:grid-cols-3">
                 {tiers.map((tier) => {
                   const isUnlocked = paidSubtotal >= tier.minSpend;
                   const isCurrentTier = tierStatus.activeTier === tier.tier;
                   const theme = TIER_THEME_MAP[tier.tier] || TIER_THEME_MAP[1];
+                  const copy = TIER_COPY_MAP[tier.tier] || {
+                    title: tier.rewardSummary,
+                    subtitle: tier.badgeText,
+                  };
                   const TierIcon = theme.Icon;
 
                   return (
@@ -401,42 +410,40 @@ export function FreeGamesPromoBanner({ variant = 'home' }) {
                       key={tier.id}
                       type="button"
                       onClick={() => handleOpenLineup(tier.tier)}
-                      className={`group flex flex-col gap-3.5 rounded-[16px] border p-4 text-left backdrop-blur-sm transition-all duration-200 hover:-translate-y-0.5 sm:p-5 ${
+                      className={`group flex flex-col gap-2 rounded-[14px] border p-3 text-left backdrop-blur-sm transition-all duration-200 hover:-translate-y-0.5 sm:p-3.5 ${
                         isCurrentTier || isUnlocked ? theme.cardActiveClass : theme.cardIdleClass
                       }`}
                     >
                       <div className="flex items-center justify-between gap-2">
                         <span
-                          className={`inline-flex items-center gap-1.5 font-mono text-xs font-bold uppercase tracking-wider ${theme.titleTextClass}`}
+                          className={`inline-flex items-center gap-1 font-mono text-[11px] font-bold uppercase tracking-wider ${theme.titleTextClass}`}
                         >
-                          <TierIcon className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                          <TierIcon className="h-3 w-3 shrink-0" aria-hidden="true" />
                           {tier.name} · {tier.badgeText}
                         </span>
 
                         {isUnlocked && (
                           <span
-                            className={`inline-flex shrink-0 items-center gap-1 rounded-full px-2.5 py-0.5 text-[11px] font-bold shadow-sm ${theme.unlockedBadgeClass}`}
+                            className={`inline-flex shrink-0 items-center gap-0.5 rounded-full px-2 py-0.5 text-[10px] font-bold shadow-sm ${theme.unlockedBadgeClass}`}
                           >
                             Unlocked
-                            <Check className="h-3 w-3 stroke-[3]" aria-hidden="true" />
+                            <Check className="h-2.5 w-2.5 stroke-[3]" aria-hidden="true" />
                           </span>
                         )}
                       </div>
 
-                      <div className="flex items-center gap-3.5">
+                      <div className="flex items-center gap-2.5">
                         <NeonGamepadTile
                           color={theme.gamepadColor}
                           glow={theme.gamepadGlow}
                           tileClass={theme.tileClass}
                         />
 
-                        <div className="min-w-0 space-y-1">
-                          <p className="font-heading text-sm font-bold leading-snug text-white sm:text-base">
-                            {tier.rewardSummary}
+                        <div className="min-w-0">
+                          <p className="truncate font-heading text-xs font-bold leading-snug text-white sm:text-sm">
+                            {copy.title}
                           </p>
-                          <p className="text-xs leading-relaxed text-[#94A3B8]">
-                            {tier.description}
-                          </p>
+                          <p className="truncate text-[11px] text-[#94A3B8]">{copy.subtitle}</p>
                         </div>
                       </div>
                     </button>
