@@ -54,6 +54,8 @@ export function BrandsPage() {
                       <img
                         src={resolveMediaUrl(brand.logoUrl)}
                         alt={`${brand.name} logo`}
+                        width={28}
+                        height={28}
                         loading="lazy"
                         decoding="async"
                         className="h-7 w-7 shrink-0 rounded bg-white object-contain p-0.5"

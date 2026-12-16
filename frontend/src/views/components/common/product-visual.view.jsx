@@ -283,6 +283,8 @@ export function ProductVisual({
           <img
             src={trimmedImage}
             alt={alt || `${brand} ${categorySlug}`}
+            width={400}
+            height={275}
             loading="lazy"
             decoding="async"
             onError={() => setFailedSrc(trimmedImage)}
@@ -293,6 +295,8 @@ export function ProductVisual({
             <img
               src={trimmedImage}
               alt={alt || `${brand} ${categorySlug}`}
+              width={400}
+              height={275}
               loading="lazy"
               decoding="async"
               onError={() => setFailedSrc(trimmedImage)}

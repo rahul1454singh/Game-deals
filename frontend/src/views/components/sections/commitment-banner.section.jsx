@@ -48,7 +48,7 @@ const PILLARS = [
  */
 export function CommitmentBannerSection() {
   return (
-    <section className="py-12">
+    <section data-pause-offscreen className="py-12">
       <div className="dt-container">
         <div
           data-scroll-band

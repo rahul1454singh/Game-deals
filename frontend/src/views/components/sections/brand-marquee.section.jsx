@@ -232,6 +232,8 @@ function BrandLogoMark({ slug, name, logoUrl = '' }) {
         <img
           src={resolveMediaUrl(logoUrl)}
           alt={`${name} logo`}
+          width={24}
+          height={24}
           loading="lazy"
           decoding="async"
           className="h-6 w-6 shrink-0 rounded bg-white object-contain p-0.5"
@@ -424,6 +426,8 @@ export function BrandMarqueeSection({ products = [], spotlightBrandSlug = 'ajazz
                   <img
                     src="/images/products/logitech/logitech-g304-lightspeed-wireless/front.png"
                     alt=""
+                    width={116}
+                    height={116}
                     loading="lazy"
                     decoding="async"
                     draggable={false}
@@ -431,14 +435,19 @@ export function BrandMarqueeSection({ products = [], spotlightBrandSlug = 'ajazz
                   />
 
                   {/* Real Compact Mechanical Keyboard Cutout */}
-                  <img
-                    src="/images/promo/promo-kb-cutout.png"
-                    alt=""
-                    loading="lazy"
-                    decoding="async"
-                    draggable={false}
-                    className="dt-promo-kb-float absolute -bottom-3 -right-2 w-[210px] select-none object-contain drop-shadow-[0_16px_22px_rgba(11,13,18,0.62)] sm:w-[228px]"
-                  />
+                  <picture>
+                    <source srcSet="/images/promo/promo-kb-cutout.webp" type="image/webp" />
+                    <img
+                      src="/images/promo/promo-kb-cutout.png"
+                      alt=""
+                      width={460}
+                      height={197}
+                      loading="lazy"
+                      decoding="async"
+                      draggable={false}
+                      className="dt-promo-kb-float absolute -bottom-3 -right-2 w-[210px] select-none object-contain drop-shadow-[0_16px_22px_rgba(11,13,18,0.62)] sm:w-[228px]"
+                    />
+                  </picture>
                 </div>
               </div>
 

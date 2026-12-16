@@ -34,6 +34,8 @@ export function GameCoverArt({ game, className = '', compact = false }) {
         <img
           src={coverSrc}
           alt={`${game.title} cover artwork`}
+          width={240}
+          height={320}
           loading="lazy"
           decoding="async"
           onError={() => setFailedSrc(coverSrc)}

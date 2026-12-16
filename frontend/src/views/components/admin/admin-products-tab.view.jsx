@@ -1113,6 +1113,8 @@ export function AdminProductsTab({
                           <img
                             src={resolveMediaUrl(url)}
                             alt={`Gallery preview ${idx + 1}`}
+                            width={40}
+                            height={40}
                             className="h-10 w-10 rounded bg-white object-contain"
                           />
                           <div className="min-w-0">

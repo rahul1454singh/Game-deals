@@ -585,7 +585,9 @@ html.dark .dt-navbar-pill {
 
 /* Pause expensive ambient CSS animations whenever section is scrolled off-screen */
 .dt-offscreen-paused,
-.dt-offscreen-paused * {
+.dt-offscreen-paused *,
+.dt-offscreen-paused *::before,
+.dt-offscreen-paused *::after {
   animation-play-state: paused !important;
 }
 

@@ -154,26 +154,81 @@ export function useScrollMotion(containerRef, { routeKey = '', watchKey = '' } =
         const vh = window.innerHeight || 800;
         let boundNewTriggers = false;
 
+        // =========================================================================
+        // PHASE 1: PURE DOM READ PASS (All measurements batched BEFORE any writes)
+        // Eliminates forced synchronous reflows / layout thrashing during mount.
+        // =========================================================================
+        const pauseTargets = offscreenObserver
+          ? Array.from(
+              root.querySelectorAll('[data-pause-offscreen]:not([data-offscreen-bound])')
+            )
+          : [];
+
+        const heroes = Array.from(root.querySelectorAll('[data-scroll-hero]')).filter(
+          (el) => el.dataset.scrollDone !== '1'
+        );
+
+        const headingEntries = Array.from(root.querySelectorAll('[data-scroll-heading]'))
+          .filter((el) => el.dataset.scrollDone !== '1')
+          .map((el) => ({
+            el,
+            alreadyVisible: el.getBoundingClientRect().top < vh * 0.94,
+            canSplit: canSplitHeadingSafely(el),
+          }));
+
+        const cardEntries = Array.from(root.querySelectorAll('[data-scroll-card]'))
+          .filter((el) => el.dataset.scrollDone !== '1')
+          .map((el) => ({
+            el,
+            immediate: el.getBoundingClientRect().top < vh * 0.95,
+          }));
+
+        const bandEntries = Array.from(root.querySelectorAll('[data-scroll-band]'))
+          .filter((el) => el.dataset.scrollDone !== '1')
+          .map((el) => ({
+            el,
+            alreadyVisible: el.getBoundingClientRect().top < vh * 0.92,
+          }));
+
+        const marquees = Array.from(root.querySelectorAll('[data-scroll-marquee]')).filter(
+          (el) => el.dataset.scrollDone !== '1'
+        );
+
+        const barGroupEntries = Array.from(root.querySelectorAll('[data-scroll-bars-group]'))
+          .filter((el) => el.dataset.scrollDone !== '1')
+          .map((group) => ({
+            group,
+            bars: Array.from(group.querySelectorAll('[data-scroll-bar]')),
+          }))
+          .filter((entry) => entry.bars.length > 0);
+
+        const finePointer = Boolean(
+          window.matchMedia?.('(hover: hover) and (pointer: fine)')?.matches
+        );
+        const surfaces = finePointer
+          ? Array.from(root.querySelectorAll('[data-spotlight]')).filter(
+              (el) => el.dataset.spotlightDone !== '1'
+            )
+          : [];
+
+        // =========================================================================
+        // PHASE 2: PURE DOM WRITE & SCROLLTRIGGER BINDING PASS
+        // =========================================================================
+
         // 0. Bind offscreen animation pauser
         if (offscreenObserver) {
-          root
-            .querySelectorAll('[data-pause-offscreen]:not([data-offscreen-bound])')
-            .forEach((el) => {
-              el.dataset.offscreenBound = '1';
-              offscreenObserver.observe(el);
-            });
+          for (const el of pauseTargets) {
+            el.dataset.offscreenBound = '1';
+            offscreenObserver.observe(el);
+          }
         }
 
-        // 1. Hero Entrance + Lightweight Copy Parallax (no scrub on heavy masked keyboard layers)
-        const heroes = gsap.utils
-          .toArray(root.querySelectorAll('[data-scroll-hero]'))
-          .filter((el) => el.dataset.scrollDone !== '1');
-
+        // 1. Hero Entrance (never hide heroHeadline or LCP heroStage at opacity: 0!)
         heroes.forEach((hero) => {
           hero.dataset.scrollDone = '1';
           boundNewTriggers = true;
           const heroHeadline = hero.querySelector('[data-scroll-hero-headline]');
-          const heroItems = gsap.utils.toArray(hero.querySelectorAll('[data-scroll-hero-item]'));
+          const heroItems = Array.from(hero.querySelectorAll('[data-scroll-hero-item]'));
           const heroStage = hero.querySelector('[data-scroll-hero-stage]');
           const heroCopy = hero.querySelector('[data-scroll-hero-copy]');
 
@@ -182,13 +237,11 @@ export function useScrollMotion(containerRef, { routeKey = '', watchKey = '' } =
           if (heroHeadline) {
             tl.fromTo(
               heroHeadline,
-              { autoAlpha: 0, y: 28, scale: 0.985 },
+              { y: 10 },
               {
-                autoAlpha: 1,
                 y: 0,
-                scale: 1,
-                duration: 0.95,
-                clearProps: 'transform,opacity,visibility',
+                duration: 0.55,
+                clearProps: 'transform',
               },
               0
             );
@@ -197,30 +250,28 @@ export function useScrollMotion(containerRef, { routeKey = '', watchKey = '' } =
           if (heroItems.length > 0) {
             tl.fromTo(
               heroItems,
-              { autoAlpha: 0, y: 22 },
+              { y: 12 },
               {
-                autoAlpha: 1,
                 y: 0,
-                stagger: 0.07,
-                duration: 0.85,
-                clearProps: 'transform,opacity,visibility',
+                stagger: 0.045,
+                duration: 0.52,
+                clearProps: 'transform',
               },
-              0.1
+              0
             );
           }
 
           if (heroStage) {
             tl.fromTo(
               heroStage,
-              { autoAlpha: 0, scale: 0.94, y: 28 },
+              { scale: 0.982, y: 12 },
               {
-                autoAlpha: 1,
                 scale: 1,
                 y: 0,
-                duration: 1.1,
-                clearProps: 'transform,opacity,visibility',
+                duration: 0.65,
+                clearProps: 'transform',
               },
-              0.05
+              0
             );
           }
 
@@ -239,41 +290,16 @@ export function useScrollMotion(containerRef, { routeKey = '', watchKey = '' } =
           }
         });
 
-        // 2. Clipped SplitText Heading Reveals
-        const headings = gsap.utils
-          .toArray(root.querySelectorAll('[data-scroll-heading]'))
-          .filter((el) => el.dataset.scrollDone !== '1');
-
-        headings.forEach((heading) => {
+        // 2. Clipped SplitText Heading Reveals (offscreen headings split asynchronously to avoid blocking FCP)
+        const offscreenSplitHeadings = [];
+        headingEntries.forEach(({ el: heading, alreadyVisible, canSplit }) => {
           heading.dataset.scrollDone = '1';
           boundNewTriggers = true;
-          const rect = heading.getBoundingClientRect();
-          const alreadyVisible = rect.top < vh * 0.94;
 
-          if (canSplitHeadingSafely(heading)) {
-            SplitText.create(heading, {
-              type: 'lines,words',
-              mask: 'lines',
-              linesClass: 'dt-split-line',
-              onSplit: (split) =>
-                gsap.from(split.words, {
-                  yPercent: 112,
-                  stagger: 0.035,
-                  duration: 0.82,
-                  ease: 'power4.out',
-                  clearProps: 'transform',
-                  ...(alreadyVisible
-                    ? {}
-                    : {
-                        scrollTrigger: {
-                          trigger: heading,
-                          start: 'top 93%',
-                          once: true,
-                        },
-                      }),
-                }),
-            });
+          if (canSplit && !alreadyVisible) {
+            offscreenSplitHeadings.push(heading);
           } else if (!alreadyVisible) {
+            heading.dataset.scrollPending = '1';
             gsap.fromTo(
               heading,
               { autoAlpha: 0, y: 22 },
@@ -283,6 +309,9 @@ export function useScrollMotion(containerRef, { routeKey = '', watchKey = '' } =
                 duration: 0.78,
                 ease: 'power3.out',
                 clearProps: 'transform,opacity,visibility',
+                onComplete: () => {
+                  delete heading.dataset.scrollPending;
+                },
                 scrollTrigger: {
                   trigger: heading,
                   start: 'top 93%',
@@ -293,45 +322,66 @@ export function useScrollMotion(containerRef, { routeKey = '', watchKey = '' } =
           }
         });
 
-        // 3. Batched Staggered Cards & Rows
-        const newCards = gsap.utils
-          .toArray(root.querySelectorAll('[data-scroll-card]'))
-          .filter((el) => el.dataset.scrollDone !== '1');
+        if (offscreenSplitHeadings.length > 0) {
+          const splitFrame = requestAnimationFrame(() => {
+            offscreenSplitHeadings.forEach((heading) => {
+              SplitText.create(heading, {
+                type: 'lines,words',
+                mask: 'lines',
+                linesClass: 'dt-split-line',
+                onSplit: (split) =>
+                  gsap.from(split.words, {
+                    yPercent: 112,
+                    stagger: 0.035,
+                    duration: 0.82,
+                    ease: 'power4.out',
+                    clearProps: 'transform',
+                    scrollTrigger: {
+                      trigger: heading,
+                      start: 'top 93%',
+                      once: true,
+                    },
+                  }),
+              });
+            });
+            scheduleRefresh();
+          });
+          cleanups.push(() => cancelAnimationFrame(splitFrame));
+        }
 
-        if (newCards.length > 0) {
+        // 3. Batched Staggered Cards & Rows
+        if (cardEntries.length > 0) {
           boundNewTriggers = true;
           const immediateCards = [];
           const scrollCards = [];
 
-          newCards.forEach((card) => {
-            card.dataset.scrollDone = '1';
-            const rect = card.getBoundingClientRect();
-            if (rect.top < vh * 0.95) {
-              immediateCards.push(card);
+          cardEntries.forEach(({ el, immediate }) => {
+            el.dataset.scrollDone = '1';
+            if (immediate) {
+              immediateCards.push(el);
             } else {
-              scrollCards.push(card);
+              el.dataset.scrollPending = '1';
+              scrollCards.push(el);
             }
           });
 
           if (immediateCards.length > 0) {
             gsap.fromTo(
               immediateCards,
-              { autoAlpha: 0, y: 24, scale: 0.985 },
+              { y: 12 },
               {
-                autoAlpha: 1,
                 y: 0,
-                scale: 1,
-                stagger: 0.05,
-                duration: 0.72,
+                stagger: 0.04,
+                duration: 0.52,
                 ease: 'power3.out',
                 overwrite: true,
-                clearProps: 'transform,opacity,visibility',
+                clearProps: 'transform',
               }
             );
           }
 
           if (scrollCards.length > 0) {
-            gsap.set(scrollCards, { autoAlpha: 0, y: 34, scale: 0.98 });
+            gsap.set(scrollCards, { autoAlpha: 0, y: 30, scale: 0.985 });
             ScrollTrigger.batch(scrollCards, {
               start: 'top 95%',
               once: true,
@@ -340,36 +390,40 @@ export function useScrollMotion(containerRef, { routeKey = '', watchKey = '' } =
                   autoAlpha: 1,
                   y: 0,
                   scale: 1,
-                  stagger: 0.06,
-                  duration: 0.78,
+                  stagger: 0.055,
+                  duration: 0.72,
                   ease: 'power3.out',
                   overwrite: true,
                   clearProps: 'transform,opacity,visibility',
+                  onComplete: () => {
+                    batch.forEach((item) => {
+                      delete item.dataset.scrollPending;
+                    });
+                  },
                 }),
             });
           }
         }
 
-        // 4. Showcase Bands (Once-only GPU entrance — avoids per-frame blur/scale re-rasterization!)
-        const bands = gsap.utils
-          .toArray(root.querySelectorAll('[data-scroll-band]'))
-          .filter((el) => el.dataset.scrollDone !== '1');
-
-        bands.forEach((band) => {
+        // 4. Showcase Bands
+        bandEntries.forEach(({ el: band, alreadyVisible }) => {
           band.dataset.scrollDone = '1';
-          const rect = band.getBoundingClientRect();
-          if (rect.top < vh * 0.92) return;
+          if (alreadyVisible) return;
           boundNewTriggers = true;
+          band.dataset.scrollPending = '1';
           gsap.fromTo(
             band,
-            { autoAlpha: 0, y: 32, scale: 0.985 },
+            { autoAlpha: 0, y: 30, scale: 0.985 },
             {
               autoAlpha: 1,
               y: 0,
               scale: 1,
-              duration: 0.85,
+              duration: 0.8,
               ease: 'power3.out',
               clearProps: 'transform,opacity,visibility',
+              onComplete: () => {
+                delete band.dataset.scrollPending;
+              },
               scrollTrigger: {
                 trigger: band,
                 start: 'top 94%',
@@ -379,11 +433,7 @@ export function useScrollMotion(containerRef, { routeKey = '', watchKey = '' } =
           );
         });
 
-        // 5. Lightweight Scroll-Velocity Marquee Boost (cached animation refs, zero per-frame allocation)
-        const marquees = gsap.utils
-          .toArray(root.querySelectorAll('[data-scroll-marquee]'))
-          .filter((el) => el.dataset.scrollDone !== '1');
-
+        // 5. Lightweight Scroll-Velocity Marquee Boost
         marquees.forEach((container) => {
           container.dataset.scrollDone = '1';
           boundNewTriggers = true;
@@ -428,14 +478,8 @@ export function useScrollMotion(containerRef, { routeKey = '', watchKey = '' } =
         });
 
         // 6. Animated Progress / Bar Diagram Fills
-        const barGroups = gsap.utils
-          .toArray(root.querySelectorAll('[data-scroll-bars-group]'))
-          .filter((el) => el.dataset.scrollDone !== '1');
-
-        barGroups.forEach((group) => {
+        barGroupEntries.forEach(({ group, bars }) => {
           group.dataset.scrollDone = '1';
-          const bars = gsap.utils.toArray(group.querySelectorAll('[data-scroll-bar]'));
-          if (bars.length === 0) return;
           boundNewTriggers = true;
           gsap.fromTo(
             bars,
@@ -457,22 +501,16 @@ export function useScrollMotion(containerRef, { routeKey = '', watchKey = '' } =
         });
 
         // 7. Desktop Pointer Spotlight Glow
-        if (window.matchMedia?.('(hover: hover) and (pointer: fine)')?.matches) {
-          const surfaces = gsap.utils
-            .toArray(root.querySelectorAll('[data-spotlight]'))
-            .filter((el) => el.dataset.spotlightDone !== '1');
-
-          surfaces.forEach((surface) => {
-            surface.dataset.spotlightDone = '1';
-            const handlePointerMove = (event) => {
-              const rect = surface.getBoundingClientRect();
-              surface.style.setProperty('--mx', `${(event.clientX - rect.left).toFixed(1)}px`);
-              surface.style.setProperty('--my', `${(event.clientY - rect.top).toFixed(1)}px`);
-            };
-            surface.addEventListener('pointermove', handlePointerMove, { passive: true });
-            cleanups.push(() => surface.removeEventListener('pointermove', handlePointerMove));
-          });
-        }
+        surfaces.forEach((surface) => {
+          surface.dataset.spotlightDone = '1';
+          const handlePointerMove = (event) => {
+            const rect = surface.getBoundingClientRect();
+            surface.style.setProperty('--mx', `${(event.clientX - rect.left).toFixed(1)}px`);
+            surface.style.setProperty('--my', `${(event.clientY - rect.top).toFixed(1)}px`);
+          };
+          surface.addEventListener('pointermove', handlePointerMove, { passive: true });
+          cleanups.push(() => surface.removeEventListener('pointermove', handlePointerMove));
+        });
 
         if (boundNewTriggers) {
           scheduleRefresh();
@@ -498,21 +536,27 @@ export function useScrollMotion(containerRef, { routeKey = '', watchKey = '' } =
         cleanups.push(() => observer.disconnect());
       }
 
-      // Safety net so no card can stay hidden on rapid resize/scroll jumps
+      // Batched failsafe so no pending element stays invisible after rapid scroll/resize jumps
       failsafeTimer = setTimeout(() => {
         const vh = window.innerHeight || 800;
-        root.querySelectorAll('[data-scroll-card], [data-scroll-band]').forEach((el) => {
-          const rect = el.getBoundingClientRect();
-          if (rect.top < vh * 1.05 && getComputedStyle(el).opacity === '0') {
-            gsap.to(el, {
-              autoAlpha: 1,
-              y: 0,
-              scale: 1,
-              duration: 0.55,
-              ease: 'power3.out',
-              clearProps: 'transform,opacity,visibility',
-            });
-          }
+        const pendingNodes = Array.from(root.querySelectorAll('[data-scroll-pending="1"]'));
+        if (pendingNodes.length === 0) return;
+
+        // Batch reads before writes
+        const toReveal = pendingNodes.filter(
+          (el) => el.getBoundingClientRect().top < vh * 1.05 && getComputedStyle(el).opacity === '0'
+        );
+
+        toReveal.forEach((el) => {
+          delete el.dataset.scrollPending;
+          gsap.to(el, {
+            autoAlpha: 1,
+            y: 0,
+            scale: 1,
+            duration: 0.55,
+            ease: 'power3.out',
+            clearProps: 'transform,opacity,visibility',
+          });
         });
       }, 1100);
     }, root);

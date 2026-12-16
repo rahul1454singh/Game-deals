@@ -286,10 +286,10 @@ export function HeroSection() {
                     style={{
                       backgroundColor: layer.bg,
                       transform: `translateZ(${layer.z})`,
-                      WebkitMaskImage: "url('/images/hero/hero-topographic-kb-hq.png')",
+                      WebkitMaskImage: "url('/images/hero/hero-topographic-kb-hq.webp')",
                       WebkitMaskSize: '100% 100%',
                       WebkitMaskRepeat: 'no-repeat',
-                      maskImage: "url('/images/hero/hero-topographic-kb-hq.png')",
+                      maskImage: "url('/images/hero/hero-topographic-kb-hq.webp')",
                       maskSize: '100% 100%',
                       maskRepeat: 'no-repeat',
                     }}
@@ -298,23 +298,31 @@ export function HeroSection() {
 
                 {/* Front Face Only — High-Resolution Cutout + Masked Interactive Light Reflection */}
                 <div className="relative h-full w-full" style={{ transform: 'translateZ(8px)' }}>
-                  <img
-                    src="/images/hero/hero-topographic-kb-hq.png"
-                    alt="Topographic RGB 75% mechanical keyboard"
-                    fetchpriority="high"
-                    decoding="async"
-                    className="h-full w-full select-none object-contain drop-shadow-[0_18px_24px_rgba(15,23,42,0.38)]"
-                    draggable={false}
-                  />
+                  <picture className="block h-full w-full">
+                    <source
+                      srcSet="/images/hero/hero-topographic-kb-hq.webp"
+                      type="image/webp"
+                    />
+                    <img
+                      src="/images/hero/hero-topographic-kb-hq.png"
+                      alt="Topographic RGB 75% mechanical keyboard"
+                      width={900}
+                      height={304}
+                      fetchpriority="high"
+                      decoding="async"
+                      className="h-full w-full select-none object-contain drop-shadow-[0_18px_24px_rgba(15,23,42,0.38)]"
+                      draggable={false}
+                    />
+                  </picture>
                   {/* Masked Ambient Keycap Shimmer + Mouse-Tracked Specular Reflection */}
                   <div
                     aria-hidden="true"
                     className="pointer-events-none absolute inset-0 overflow-hidden"
                     style={{
-                      WebkitMaskImage: "url('/images/hero/hero-topographic-kb-hq.png')",
+                      WebkitMaskImage: "url('/images/hero/hero-topographic-kb-hq.webp')",
                       WebkitMaskSize: '100% 100%',
                       WebkitMaskRepeat: 'no-repeat',
-                      maskImage: "url('/images/hero/hero-topographic-kb-hq.png')",
+                      maskImage: "url('/images/hero/hero-topographic-kb-hq.webp')",
                       maskSize: '100% 100%',
                       maskRepeat: 'no-repeat',
                     }}
@@ -330,24 +338,24 @@ export function HeroSection() {
             <div ref={kbShadowRef} aria-hidden="true" className="pointer-events-none mt-3">
               <div className="dt-hero-kb-shadow flex flex-col items-center">
                 <div
-                  className="h-9 w-[92%] rounded-full blur-md"
+                  className="h-9 w-[92%] rounded-full"
                   style={{
                     background:
                       'radial-gradient(ellipse at center, rgba(15, 23, 42, 0.34) 0%, rgba(15, 23, 42, 0.14) 50%, transparent 76%)',
                   }}
                 />
                 <div
-                  className="-mt-6 h-4 w-[76%] rounded-full blur-[5px]"
+                  className="-mt-6 h-4 w-[76%] rounded-full"
                   style={{
                     background:
                       'radial-gradient(ellipse at center, rgba(15, 23, 42, 0.46) 0%, rgba(15, 23, 42, 0.18) 54%, transparent 80%)',
                   }}
                 />
                 <div
-                  className="-mt-5 hidden h-6 w-[78%] rounded-full opacity-55 blur-xl dark:block"
+                  className="-mt-5 hidden h-6 w-[78%] rounded-full opacity-55 dark:block"
                   style={{
                     background:
-                      'radial-gradient(ellipse at center, rgba(124, 92, 255, 0.48) 0%, rgba(34, 211, 238, 0.18) 55%, transparent 78%)',
+                      'radial-gradient(ellipse at center, rgba(124, 92, 255, 0.42) 0%, rgba(34, 211, 238, 0.16) 55%, transparent 78%)',
                   }}
                 />
               </div>

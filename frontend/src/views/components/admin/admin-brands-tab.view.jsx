@@ -283,6 +283,8 @@ export function AdminBrandsTab({ brands = [], products = [], onRefresh }) {
                   <img
                     src={resolveMediaUrl(form.logoUrl)}
                     alt="Brand logo preview"
+                    width={40}
+                    height={40}
                     className="h-10 w-10 shrink-0 rounded-control border border-border bg-white object-contain p-1"
                   />
                 )}
@@ -354,6 +356,8 @@ export function AdminBrandsTab({ brands = [], products = [], onRefresh }) {
                       <img
                         src={brand.logoUrl}
                         alt={brand.name}
+                        width={40}
+                        height={40}
                         className="h-10 w-10 shrink-0 rounded-control border border-border bg-white object-contain p-1"
                       />
                     ) : (

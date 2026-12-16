@@ -32,7 +32,7 @@ const FOOTER_CATEGORIES = [
  */
 export function SiteFooter() {
   return (
-    <footer className="mt-16 border-t border-border bg-surface pt-14 pb-24 md:pb-8">
+    <footer data-pause-offscreen className="mt-16 border-t border-border bg-surface pt-14 pb-24 md:pb-8">
       <div className="dt-container">
         <div className="grid gap-10 md:grid-cols-2 lg:grid-cols-6">
           {/* Brand summary */}

@@ -305,14 +305,19 @@ export function TopGearSection({ products = [] }) {
               {/* Right Battlestation Stage with Live Animated Movie Inside Monitor */}
               <div className="relative lg:col-span-7">
                 <div className="relative mx-auto aspect-[1344/756] w-full overflow-hidden">
-                  <img
-                    src="/images/promo/topgear-battlestation.jpg"
-                    alt="RGB gaming desk setup with dual speakers, mechanical keyboard, mouse, and monitor"
-                    loading="lazy"
-                    decoding="async"
-                    draggable={false}
-                    className="h-full w-full select-none object-cover"
-                  />
+                  <picture className="block h-full w-full">
+                    <source srcSet="/images/promo/topgear-battlestation.webp" type="image/webp" />
+                    <img
+                      src="/images/promo/topgear-battlestation.jpg"
+                      alt="RGB gaming desk setup with dual speakers, mechanical keyboard, mouse, and monitor"
+                      width={920}
+                      height={518}
+                      loading="lazy"
+                      decoding="async"
+                      draggable={false}
+                      className="h-full w-full select-none object-cover"
+                    />
+                  </picture>
 
                   {/* Left Edge Seamless Gradient Blend into Banner */}
                   <div
@@ -340,14 +345,19 @@ export function TopGearSection({ products = [] }) {
                         transform: 'perspective(960px) rotateY(-5deg)',
                       }}
                     >
-                      <img
-                        src="/images/promo/topgear-monitor-scene.jpg"
-                        alt=""
-                        loading="lazy"
-                        decoding="async"
-                        draggable={false}
-                        className="dt-topgear-movie-pan h-full w-full select-none object-cover opacity-95"
-                      />
+                      <picture className="block h-full w-full">
+                        <source srcSet="/images/promo/topgear-monitor-scene.webp" type="image/webp" />
+                        <img
+                          src="/images/promo/topgear-monitor-scene.jpg"
+                          alt=""
+                          width={640}
+                          height={360}
+                          loading="lazy"
+                          decoding="async"
+                          draggable={false}
+                          className="dt-topgear-movie-pan h-full w-full select-none object-cover opacity-95"
+                        />
+                      </picture>
                       <MonitorMovieCanvas />
                       {/* Subtle Screen Glass Glare */}
                       <div

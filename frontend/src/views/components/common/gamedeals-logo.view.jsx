@@ -98,24 +98,30 @@ export function GameDealsLogo({
               <span className="dt-rgb-line-track" />
             </span>
           </span>
+          <picture className="relative z-10 block h-full w-full">
+            <source srcSet="/brand/gamedeals-logo-sm.webp" type="image/webp" />
+            <img
+              src="/brand/gamedeals-logo.png"
+              alt="GAME DEALS logo"
+              width={dims.width}
+              height={dims.height}
+              decoding="async"
+              className="block h-full w-full object-contain invert dark:invert-0"
+            />
+          </picture>
+        </span>
+      ) : (
+        <picture className="block shrink-0">
+          <source srcSet="/brand/gamedeals-logo-sm.webp" type="image/webp" />
           <img
             src="/brand/gamedeals-logo.png"
             alt="GAME DEALS logo"
             width={dims.width}
             height={dims.height}
             decoding="async"
-            className="relative z-10 block h-full w-full object-contain invert dark:invert-0"
+            className="block shrink-0 object-contain invert dark:invert-0"
           />
-        </span>
-      ) : (
-        <img
-          src="/brand/gamedeals-logo.png"
-          alt="GAME DEALS logo"
-          width={dims.width}
-          height={dims.height}
-          decoding="async"
-          className="block shrink-0 object-contain invert dark:invert-0"
-        />
+        </picture>
       )}
 
       {variant === 'full' && (
