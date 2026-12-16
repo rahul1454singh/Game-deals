@@ -1,0 +1,566 @@
+/**
+ * @file src/views/pages/admin.page.test.jsx
+ * @description Integration UI tests for direct /admin Admin Login gate, cookie-driven auto tours (Admin & Spend & Unlock Free), Overview Bar Diagrams, Spin Game Order Prizes, and 3-step Brand -> Item Folder -> 6-Image Upload Wizard.
+ * @layer Test
+ * @usedBy Vitest test runner.
+ */
+
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { MemoryRouter, Route, Routes, useNavigate } from 'react-router-dom';
+import { FEATURE_FLAGS, STORAGE_KEYS } from '../../constants/app-config.constant.js';
+import { useAuthController } from '../../controllers/auth.controller.js';
+import { useCartController } from '../../controllers/cart.controller.js';
+import { useSpinGameController } from '../../controllers/spin-game.controller.js';
+import brandsData from '../../data/brands.data.json';
+import * as adminService from '../../services/admin.service.js';
+import * as apiService from '../../services/api.service.js';
+import * as authService from '../../services/auth.service.js';
+import { setCatalogCache } from '../../services/product.service.js';
+import { COOKIE_KEYS, deleteCookie, getCookie } from '../../utils/cookie.util.js';
+import { AdminBrandsTab } from '../components/admin/admin-brands-tab.view.jsx';
+import { AdminFreeGamesTab } from '../components/admin/admin-free-games-tab.view.jsx';
+import { AdminOrdersTab } from '../components/admin/admin-orders-tab.view.jsx';
+import { AdminProductsTab } from '../components/admin/admin-products-tab.view.jsx';
+import { AdminSessionGuard } from '../components/admin/admin-session-guard.view.jsx';
+import { MobileTabBar } from '../components/layout/mobile-tab-bar.view.jsx';
+import { SiteHeader } from '../components/layout/site-header.view.jsx';
+import { FreeGamesPromoBanner } from '../components/promo/free-games-promo-banner.view.jsx';
+import { BrandMarqueeSection } from '../components/sections/brand-marquee.section.jsx';
+import { AdminPage } from './admin.page.jsx';
+
+describe('Admin Panel, Direct /admin Auth & Cookie Tours UI', () => {
+  beforeEach(() => {
+    window.localStorage.clear();
+    window.sessionStorage.clear();
+    deleteCookie(COOKIE_KEYS.ADMIN_TOUR_DONE);
+    deleteCookie(COOKIE_KEYS.PROMO_TOUR_DONE);
+    useAuthController.getState().signOut();
+    useCartController.getState().clearCart();
+    useSpinGameController.getState().resetSpinGameState();
+    setCatalogCache({ brands: brandsData });
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+    act(() => {
+      setCatalogCache({ brands: brandsData });
+    });
+  });
+
+  it('shows Admin Sign In directly on /admin for signed-out/customer users and opens Dashboard on admin sign-in', async () => {
+    const signInMock = vi.fn().mockImplementation(async ({ email }) => {
+      const signedInUser =
+        email === 'cust@example.com'
+          ? {
+              id: 'u1',
+              name: 'Regular Shopper',
+              email: 'cust@example.com',
+              role: 'customer',
+              provider: 'email',
+            }
+          : {
+              id: 'usr-admin',
+              name: 'GAME DEALS Admin',
+              email: 'ldcloud@gmail.com.np',
+              role: 'admin',
+              provider: 'email',
+            };
+      useAuthController.setState({ user: signedInUser });
+      return signedInUser;
+    });
+
+    useAuthController.setState({ signIn: signInMock });
+
+    render(
+      <MemoryRouter initialEntries={['/admin']}>
+        <Routes>
+          <Route path="/admin" element={<AdminPage />} />
+        </Routes>
+      </MemoryRouter>
+    );
+
+    expect(screen.getByRole('heading', { name: /Admin Sign In/i })).toBeInTheDocument();
+
+    // Eye icon toggles password visibility
+    const passInput = screen.getByLabelText(/Admin Password/i);
+    expect(passInput).toHaveAttribute('type', 'password');
+    fireEvent.click(screen.getByRole('button', { name: /Show password/i }));
+    expect(passInput).toHaveAttribute('type', 'text');
+    fireEvent.click(screen.getByRole('button', { name: /Hide password/i }));
+    expect(passInput).toHaveAttribute('type', 'password');
+
+    // Non-admin credential rejected on /admin
+    fireEvent.change(screen.getByLabelText(/Admin Email Address/i), {
+      target: { value: 'cust@example.com' },
+    });
+    fireEvent.change(passInput, { target: { value: 'Secret123' } });
+    fireEvent.click(screen.getByRole('button', { name: /Sign In to Admin Dashboard/i }));
+
+    expect(await screen.findByText(/does not have Administrator privileges/i)).toBeInTheDocument();
+
+    // Admin credential logs directly into /admin Overview Dashboard
+    fireEvent.change(screen.getByLabelText(/Admin Email Address/i), {
+      target: { value: 'ldcloud@gmail.com.np' },
+    });
+    fireEvent.change(screen.getByLabelText(/Admin Password/i), {
+      target: { value: 'GameDeals#13@' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: /Sign In to Admin Dashboard/i }));
+
+    expect(
+      await screen.findByRole('heading', { name: /Store Management Dashboard/i })
+    ).toBeInTheDocument();
+  });
+
+  it('defaults to Dashboard Overview with Bar Diagrams and runs cookie-controlled Admin auto-tour without any Tour button', async () => {
+    act(() => {
+      useAuthController.setState({
+        user: {
+          id: 'usr-admin',
+          name: 'Admin',
+          email: 'ldcloud@gmail.com.np',
+          role: 'admin',
+          provider: 'email',
+        },
+      });
+    });
+
+    const { rerender } = render(
+      <MemoryRouter initialEntries={['/admin']}>
+        <Routes>
+          <Route path="/admin" element={<AdminPage />} />
+        </Routes>
+      </MemoryRouter>
+    );
+
+    // Overview + Bar diagrams shown first
+    expect(
+      await screen.findByRole('region', { name: /Brand Inventory Bar Diagram/i })
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole('region', { name: /Orders and Game Rewards Bar Diagram/i })
+    ).toBeInTheDocument();
+
+    // Cookie missing -> First-Time Admin Spotlight Guided Tour appears automatically, and no Tour Guide button exists
+    expect(
+      screen.getByRole('region', { name: /First-Time Admin Guided Tour/i })
+    ).toBeInTheDocument();
+    expect(screen.getByText('1 of 10')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Guided Tour/i })).not.toBeInTheDocument();
+
+    // Advance step-by-step to Step 8 (Product Step 3 Upload Images)
+    for (let s = 1; s < 8; s += 1) {
+      fireEvent.click(screen.getByRole('button', { name: /^Next$/i }));
+    }
+    expect(screen.getByText('8 of 10')).toBeInTheDocument();
+    expect(
+      screen.getByRole('heading', { name: /8\. Step 3: Upload Images/i })
+    ).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: /Skip Tour/i }));
+    expect(getCookie(COOKIE_KEYS.ADMIN_TOUR_DONE)).toBe('1');
+    expect(
+      screen.queryByRole('region', { name: /First-Time Admin Guided Tour/i })
+    ).not.toBeInTheDocument();
+
+    // Returning Admin visit does NOT reopen the tour automatically
+    rerender(
+      <MemoryRouter initialEntries={['/admin']}>
+        <Routes>
+          <Route path="/admin" element={<AdminPage />} />
+        </Routes>
+      </MemoryRouter>
+    );
+    expect(
+      screen.queryByRole('region', { name: /First-Time Admin Guided Tour/i })
+    ).not.toBeInTheDocument();
+  });
+
+  it('displays Won Spin Game Prizes on Admin Order Cards and Customer Cards alongside Free Games', () => {
+    const sampleOrders = [
+      {
+        orderNumber: 'GD-2026-2001',
+        createdAt: '2026-12-15T04:00:00Z',
+        status: 'Confirmed (Preparing Dispatch)',
+        deliveryZone: 'inside-valley',
+        email: 'sita@example.com',
+        phone: '9841223344',
+        address: {
+          recipientName: 'Sita Gurung',
+          street: 'New Road',
+          city: 'Kathmandu',
+          district: 'Kathmandu',
+          notes: 'Evening delivery',
+        },
+        paymentMethod: 'eSewa Wallet (Setup Mode)',
+        payment: { status: 'setup_pending', note: 'Gateway setup ready.' },
+        items: [
+          {
+            key: 'k1',
+            name: 'Ajazz AK680',
+            variantLabel: 'Obsidian',
+            price: 6999,
+            quantity: 1,
+          },
+          {
+            key: 'spin-prize-1::free-prize',
+            name: 'Ajazz Pro Coiled Aviator USB-C Cable',
+            variantLabel: 'FREE PRIZE · GD-PRIZE-9988',
+            price: 0,
+            oldPrice: 1200,
+            isFreeGift: true,
+            wonFromSpin: true,
+            claimCode: 'GD-PRIZE-9988',
+            quantity: 1,
+          },
+        ],
+        freeGames: [{ id: 'g1', title: 'Hollow Knight', platform: 'Steam', regularPrice: 550 }],
+        spinPrizes: [
+          {
+            id: 'sp-1',
+            title: 'Ajazz Pro Coiled Aviator USB-C Cable',
+            valueNpr: 1200,
+            claimCode: 'GD-PRIZE-9988',
+          },
+        ],
+        pricing: { subtotal: 6999, discount: 0, deliveryFee: 100, total: 7099 },
+      },
+    ];
+
+    const sampleCustomers = [
+      {
+        key: 'sita@example.com',
+        recipientName: 'Sita Gurung',
+        email: 'sita@example.com',
+        phone: '9841223344',
+        street: 'New Road',
+        city: 'Kathmandu',
+        district: 'Kathmandu',
+        orderCount: 1,
+        totalSpent: 7099,
+        spinPrizesCount: 1,
+        freeGamesCount: 1,
+        latestOrderNumber: 'GD-2026-2001',
+      },
+    ];
+
+    render(
+      <AdminOrdersTab orders={sampleOrders} customers={sampleCustomers} onRefresh={vi.fn()} />
+    );
+
+    expect(screen.getByText(/Won via Spin Game · GD-PRIZE-9988/i)).toBeInTheDocument();
+    expect(screen.getByText(/Hollow Knight/i)).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: /By Specific Person/i }));
+    expect(screen.getByText(/1 Spin Win · 1 Free Games/i)).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: /View Customer Orders/i }));
+    expect(screen.getAllByText('GD-2026-2001').length).toBeGreaterThanOrEqual(2);
+    expect(screen.getByText(/New Road, Kathmandu, Kathmandu/i)).toBeInTheDocument();
+  });
+
+  it('enforces 3-step Brand -> Item Folder -> Upload up to 6 Images Wizard plus Brand and Game uploads', async () => {
+    render(
+      <>
+        <AdminProductsTab
+          products={[
+            {
+              id: 'p1',
+              name: 'Demo Mouse',
+              sku: 'SKU-1',
+              brand: 'Ajazz',
+              brandSlug: 'ajazz',
+              category: 'Mouse',
+              categorySlug: 'mouse',
+              price: 3500,
+              stock: 0,
+              inStock: false,
+            },
+          ]}
+          brands={[{ id: 'b1', name: 'Ajazz', slug: 'ajazz' }]}
+          categories={[{ id: 'c1', name: 'Mouse', slug: 'mouse' }]}
+          onRefresh={vi.fn()}
+        />
+        <AdminBrandsTab
+          brands={[{ id: 'b1', name: 'Ajazz', slug: 'ajazz', origin: 'Esports' }]}
+          products={[]}
+          onRefresh={vi.fn()}
+        />
+        <AdminFreeGamesTab games={[]} onRefresh={vi.fn()} />
+      </>
+    );
+
+    // Step 1: Select Brand Folder
+    fireEvent.click(screen.getByRole('button', { name: /Add New Product/i }));
+    expect(screen.getByText(/Step 1: Select Brand Folder/i)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: /Next: Create Item Folder/i }));
+
+    // Step 2: Item Name & Folder Specs
+    fireEvent.change(screen.getByLabelText(/Item Name \*/i), {
+      target: { value: 'Wooting 80HE' },
+    });
+    fireEvent.change(screen.getByLabelText(/Price \(NPR\) \*/i), { target: { value: '24000' } });
+    expect(
+      screen.getByText(/Item folder: frontend\/public\/images\/products\/ajazz\/wooting-80he\//i)
+    ).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: /Create Item Folder & Upload Images/i }));
+
+    // Step 3: Upload up to 6 Images into Brand/Item folder
+    expect(await screen.findByLabelText(/Upload Product Images/i)).toBeInTheDocument();
+    expect(screen.getAllByText(/0 \/ 6/i).length).toBeGreaterThanOrEqual(1);
+
+    const galleryInput = screen.getByLabelText(/Add Gallery Image URL/i);
+    const addUrlBtn = screen.getByRole('button', { name: /\+ Add URL/i });
+    for (let i = 1; i <= 6; i += 1) {
+      fireEvent.change(galleryInput, { target: { value: `https://cdn.example.com/${i}.jpg` } });
+      fireEvent.click(addUrlBtn);
+    }
+    expect(screen.getAllByText(/6 \/ 6/i).length).toBeGreaterThanOrEqual(1);
+    expect(addUrlBtn).toBeDisabled();
+    expect(screen.getByLabelText(/Upload Product Images/i)).toBeDisabled();
+
+    fireEvent.click(screen.getByRole('button', { name: /Add New Brand/i }));
+    expect(screen.getByLabelText(/Brand Logo Image URL/i)).toBeInTheDocument();
+    expect(screen.getByLabelText(/Upload Logo/i)).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: /Add Free Game/i }));
+    expect(screen.getByLabelText(/Game Cover Image URL/i)).toBeInTheDocument();
+    expect(screen.getByLabelText(/Upload Cover/i)).toBeInTheDocument();
+  });
+
+  it('auto-starts Spend & Unlock cookie tour for new visitors without rendering any Guided Tour button afterwards', () => {
+    render(
+      <MemoryRouter>
+        <FreeGamesPromoBanner variant="home" />
+      </MemoryRouter>
+    );
+
+    // First-time user gets automatic tour without needing/seeing a Guided Tour button initially
+    expect(
+      screen.getByRole('region', { name: /Spend and Unlock Guided Tour/i })
+    ).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Guided Tour/i })).not.toBeInTheDocument();
+    expect(screen.getByText(/1 of 4/i)).toBeInTheDocument();
+
+    // Walk through Spend & Unlock -> Select Free Game -> Grab Free 3 Spins -> Tiers
+    fireEvent.click(screen.getByRole('button', { name: /Next Tip/i }));
+    expect(screen.getByText(/How to Use "Select Free Game"/i)).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: /Next Tip/i }));
+    expect(screen.getByText(/Try "Grab Free 3 Spins" Wheel/i)).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: /Next Tip/i }));
+    fireEvent.click(screen.getByRole('button', { name: /Got It/i }));
+
+    // Cookie saved & NO Guided Tour button appears in Spend & Unlock section
+    expect(getCookie(COOKIE_KEYS.PROMO_TOUR_DONE)).toBe('1');
+    expect(screen.queryByRole('button', { name: /Guided Tour/i })).not.toBeInTheDocument();
+  });
+
+  it('includes Admin-created brands dynamically in the Home BrandMarqueeSection alongside existing brands', () => {
+    render(
+      <MemoryRouter>
+        <BrandMarqueeSection products={[]} />
+      </MemoryRouter>
+    );
+
+    act(() => {
+      setCatalogCache({
+        brands: [
+          ...brandsData,
+          {
+            id: 'brand-wooting',
+            slug: 'wooting',
+            name: 'Wooting',
+            origin: 'Hall Effect Keyboards',
+            tagline: 'Analog rapid trigger keyboards',
+            featured: true,
+          },
+        ],
+      });
+    });
+
+    expect(screen.getAllByText('WOOTING').length).toBeGreaterThanOrEqual(1);
+    expect(screen.getAllByLabelText(/Explore Wooting gear/i).length).toBeGreaterThanOrEqual(1);
+  });
+
+  it('hides customer Account & Admin links from storefront SiteHeader and MobileTabBar when feature flag is disabled', () => {
+    expect(FEATURE_FLAGS.ENABLE_STOREFRONT_ACCOUNT).toBe(false);
+
+    render(
+      <MemoryRouter>
+        <SiteHeader />
+        <MobileTabBar />
+      </MemoryRouter>
+    );
+
+    expect(screen.queryByRole('link', { name: /^Account$/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: /^Admin$/i })).not.toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /^Browse$/i })).toBeInTheDocument();
+    expect(screen.getAllByRole('link', { name: /GAME DEALS home/i }).length).toBeGreaterThanOrEqual(
+      1
+    );
+  });
+
+  it('asks for confirmation before signing Admin out when clicking Sign Out and invokes forced bootstrap on Refresh Data', async () => {
+    vi.spyOn(apiService, 'fetchBackendHealth').mockResolvedValue({
+      ok: true,
+      dbConnected: true,
+    });
+    const bootstrapSpy = vi.spyOn(adminService, 'fetchAdminBootstrap').mockResolvedValue({
+      stats: {
+        totalRevenue: 0,
+        totalOrders: 0,
+        pendingOrders: 0,
+        uniqueCustomers: 0,
+        inStockProducts: 0,
+        outOfStockProducts: 0,
+        totalBrands: 0,
+        totalFreeGames: 0,
+      },
+      products: [],
+      brands: [],
+      categories: [],
+      tiers: [],
+      games: [],
+      orders: [],
+      customers: [],
+    });
+
+    act(() => {
+      useAuthController.setState({
+        user: {
+          id: 'usr-admin',
+          name: 'Admin',
+          email: 'ldcloud@gmail.com.np',
+          role: 'admin',
+          provider: 'email',
+        },
+      });
+    });
+
+    render(
+      <MemoryRouter initialEntries={['/admin']}>
+        <Routes>
+          <Route path="/admin" element={<AdminPage />} />
+        </Routes>
+      </MemoryRouter>
+    );
+
+    await waitFor(() => {
+      expect(bootstrapSpy).toHaveBeenCalledWith({ force: false });
+    });
+
+    fireEvent.click(screen.getByRole('button', { name: /Refresh Data/i }));
+    await waitFor(() => {
+      expect(bootstrapSpy).toHaveBeenCalledWith({ force: true });
+    });
+
+    // Clicking Sign Out opens confirmation dialog without signing out yet
+    fireEvent.click(screen.getByRole('button', { name: /^Sign Out$/i }));
+    expect(screen.getByRole('dialog')).toBeInTheDocument();
+    expect(screen.getByText(/Sign Out of Admin Portal\?/i)).toBeInTheDocument();
+    expect(useAuthController.getState().user?.role).toBe('admin');
+
+    // Cancel preserves session
+    fireEvent.click(screen.getByRole('button', { name: /^Cancel$/i }));
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(useAuthController.getState().user?.role).toBe('admin');
+
+    // Confirm signs Admin out cleanly
+    fireEvent.click(screen.getByRole('button', { name: /^Sign Out$/i }));
+    fireEvent.click(screen.getByRole('button', { name: /Yes, Sign Out/i }));
+    expect(useAuthController.getState().user).toBeNull();
+    expect(await screen.findByRole('heading', { name: /Admin Sign In/i })).toBeInTheDocument();
+  });
+
+  it('stores Admin session in sessionStorage only (tab-close logout) and logs out automatically upon leaving /admin in the same tab', async () => {
+    vi.spyOn(apiService, 'shouldUseBackendApi').mockReturnValue(true);
+    vi.spyOn(apiService, 'apiRequest').mockResolvedValueOnce({
+      token: 'admin-jwt-tab',
+      user: {
+        id: 'usr-admin',
+        name: 'Admin',
+        email: 'ldcloud@gmail.com.np',
+        role: 'admin',
+        provider: 'email',
+      },
+    });
+
+    const signedIn = await authService.signInWithEmail({
+      email: 'ldcloud@gmail.com.np',
+      password: 'Password@123',
+      captchaId: 'cap-1',
+      captchaAnswer: 'e3T6r',
+      portal: 'admin',
+      requireCaptcha: true,
+    });
+    expect(signedIn.role).toBe('admin');
+    expect(window.sessionStorage.getItem(STORAGE_KEYS.AUTH_TOKEN)).toBe('admin-jwt-tab');
+    expect(window.localStorage.getItem(STORAGE_KEYS.AUTH_TOKEN)).toBeNull();
+    expect(window.localStorage.getItem(STORAGE_KEYS.USER_SESSION)).toBeNull();
+
+    // Legacy localStorage admin session is purged automatically
+    window.sessionStorage.clear();
+    window.localStorage.setItem(
+      STORAGE_KEYS.USER_SESSION,
+      JSON.stringify({ id: 'legacy', role: 'admin', email: 'old@admin.np' })
+    );
+    expect(authService.getPersistedSession()).toBeNull();
+    expect(window.localStorage.getItem(STORAGE_KEYS.USER_SESSION)).toBeNull();
+
+    function AdminLeaveProbe() {
+      const navigate = useNavigate();
+      return (
+        <div>
+          <AdminSessionGuard />
+          <button type="button" onClick={() => navigate('/')}>
+            Go Home
+          </button>
+        </div>
+      );
+    }
+
+    act(() => {
+      useAuthController.setState({ user: signedIn });
+    });
+
+    render(
+      <MemoryRouter initialEntries={['/admin']}>
+        <Routes>
+          <Route path="/admin" element={<AdminLeaveProbe />} />
+          <Route path="/" element={<AdminLeaveProbe />} />
+        </Routes>
+      </MemoryRouter>
+    );
+
+    expect(useAuthController.getState().user?.role).toBe('admin');
+    fireEvent.click(screen.getByRole('button', { name: /Go Home/i }));
+
+    await waitFor(() => {
+      expect(useAuthController.getState().user).toBeNull();
+    });
+  });
+
+  it('distinguishes Axios ECONNABORTED database timeout from Backend server is unreachable error', async () => {
+    const origAdapter = apiService.apiClient.defaults.adapter;
+    const adapterMock = vi.fn().mockRejectedValueOnce(
+      Object.assign(new Error('timeout of 45000ms exceeded'), {
+        code: 'ECONNABORTED',
+      })
+    );
+    apiService.apiClient.defaults.adapter = adapterMock;
+
+    try {
+      await expect(apiService.apiRequest('/api/admin/bootstrap')).rejects.toMatchObject({
+        isTimeout: true,
+        isBackendUnavailable: false,
+        message: expect.stringMatching(/timed out/i),
+      });
+      expect(adapterMock).toHaveBeenCalledTimes(1);
+    } finally {
+      apiService.apiClient.defaults.adapter = origAdapter;
+    }
+  });
+});

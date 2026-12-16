@@ -1,0 +1,645 @@
+/**
+ * @file src/views/pages/admin.page.jsx
+ * @description Role-protected Admin Dashboard (/admin) with direct Admin Sign-In gate, first-screen Overview Bar Diagrams, cookie-based auto-tour (no extra tour button), and full CRUD management.
+ * @layer View
+ * @usedBy AppRoutes (`/admin`).
+ */
+
+import {
+  AlertTriangle,
+  BarChart3,
+  Database,
+  Gamepad2,
+  LogOut,
+  Package,
+  RefreshCw,
+  ShieldCheck,
+  ShoppingBag,
+  Tag,
+  X,
+} from 'lucide-react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useAuthController } from '../../controllers/auth.controller.js';
+import { useToastController } from '../../controllers/toast.controller.js';
+import {
+  fetchAdminBootstrap,
+} from '../../services/admin.service.js';
+import { fetchBackendHealth } from '../../services/api.service.js';
+import { COOKIE_KEYS, getCookie, setCookie } from '../../utils/cookie.util.js';
+import { formatPrice } from '../../utils/format-price.util.js';
+import { AdminBrandsTab } from '../components/admin/admin-brands-tab.view.jsx';
+import { AdminFreeGamesTab } from '../components/admin/admin-free-games-tab.view.jsx';
+import { AdminLoginGate } from '../components/admin/admin-login-gate.view.jsx';
+import { AdminOrdersTab } from '../components/admin/admin-orders-tab.view.jsx';
+import { AdminOverviewTab } from '../components/admin/admin-overview-tab.view.jsx';
+import { AdminProductsTab } from '../components/admin/admin-products-tab.view.jsx';
+import { Badge } from '../components/common/badge.view.jsx';
+import { Button } from '../components/common/button.view.jsx';
+
+const ADMIN_TABS = [
+  { id: 'overview', label: 'Dashboard Overview', Icon: BarChart3 },
+  { id: 'orders', label: 'Orders & Customers', Icon: ShoppingBag },
+  { id: 'products', label: 'Products & Stock', Icon: Package },
+  { id: 'brands', label: 'Brands', Icon: Tag },
+  { id: 'games', label: 'Free Games', Icon: Gamepad2 },
+];
+
+const ADMIN_FIRST_VISIT_TOUR_STEPS = [
+  {
+    tab: 'overview',
+    target: 'admin-tabs',
+    title: '1. Store Management Sections',
+    body: 'Use these tabs anytime to switch between Dashboard Overview, Orders & Customers, Products & Stock, Brands, and Free Games.',
+  },
+  {
+    tab: 'overview',
+    target: 'admin-kpis',
+    title: '2. Live Store KPI Strip',
+    body: 'See live store totals at a glance: total NPR revenue, active vs total orders, unique customers, stock counts, brands, and free games.',
+  },
+  {
+    tab: 'overview',
+    target: 'admin-quick-actions',
+    title: '3. Quick Action Shortcuts',
+    body: 'Jump directly to Orders & Spin Wins, the 3-Step Product Upload Wizard, Brand Folders, or Free Games from these shortcut cards.',
+  },
+  {
+    tab: 'overview',
+    target: 'admin-charts',
+    title: '4. Inventory & Rewards Bar Diagrams',
+    body: 'Compare In-Stock vs Out-of-Stock items by brand on the left, and monitor Order stages, Free Games claimed, and Spin Prizes won on the right.',
+  },
+  {
+    tab: 'orders',
+    target: 'admin-orders-toolbar',
+    title: '5. Orders, Customers & Spin Game Wins',
+    body: 'Inspect all orders or filter "By Specific Person" to check customer details, won Spin Prizes, Free Games, and update order or payment status.',
+  },
+  {
+    tab: 'products',
+    target: 'admin-products-add',
+    title: '6. Products, Stock Toggle & Add Product',
+    body: 'Search inventory, toggle In Stock / Out of Stock with one click, or click "Add New Product" to open the 3-step upload wizard.',
+  },
+  {
+    tab: 'products',
+    target: 'admin-product-step1',
+    productWizardStep: 1,
+    title: '7. Step 1: Choose or Create Brand Folder',
+    body: 'Select an existing Brand or create a new Brand folder so every product image is neatly organized under frontend/public/images/products/<brand>/.',
+  },
+  {
+    tab: 'products',
+    target: 'admin-product-upload',
+    productWizardStep: 3,
+    title: '8. Step 3: Upload Images (Max 6) or Paste URLs',
+    body: 'Upload up to 6 photos directly or paste external image URLs. Every uploaded or pasted image is automatically resized and compressed to crisp WebP!',
+  },
+  {
+    tab: 'brands',
+    target: 'admin-brands-add',
+    title: '9. Brands Directory & Logo Upload',
+    body: 'Add or edit hardware brands and upload or paste brand logos (auto-compressed to WebP, max 600px) — updates sync live to the storefront.',
+  },
+  {
+    tab: 'games',
+    target: 'admin-games-add',
+    title: '10. Free Digital Games & Cover Upload',
+    body: 'Manage games across Spend 2,500 (up to Rs. 600), 5,000 (up to Rs. 2,000), and 10,000 (up to Rs. 3,500) tiers using uploaded covers or pasted URLs.',
+  },
+];
+
+/**
+ * Renders either the direct Admin Sign-In screen (when unauthenticated/non-admin)
+ * or the user-friendly Admin Dashboard with Overview Bar Diagrams and first-visit cookie tour.
+ * @returns {JSX.Element} Admin page view.
+ */
+export function AdminPage() {
+  const user = useAuthController((s) => s.user);
+  const signOut = useAuthController((s) => s.signOut);
+  const showToast = useToastController((s) => s.showToast);
+
+  const [activeTab, setActiveTab] = useState('overview');
+  const [health, setHealth] = useState({ ok: false, dbConnected: false });
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
+  const [signOutConfirmOpen, setSignOutConfirmOpen] = useState(false);
+  const [stats, setStats] = useState(null);
+  const [products, setProducts] = useState([]);
+  const [brands, setBrands] = useState([]);
+  const [categories, setCategories] = useState([]);
+  const [freeGames, setFreeGames] = useState([]);
+  const [orders, setOrders] = useState([]);
+  const [customers, setCustomers] = useState([]);
+
+  // Cookie-driven automatic Admin Spotlight Guided Tour (no tour button rendered anywhere in /admin)
+  const pageRef = useRef(null);
+  const [adminTourOpen, setAdminTourOpen] = useState(false);
+  const [adminTourStep, setAdminTourStep] = useState(0);
+  const [spotlightGeom, setSpotlightGeom] = useState(null);
+
+  const loadAllAdminData = useCallback(async ({ force = false } = {}) => {
+    setLoading(true);
+    setError('');
+    try {
+      const healthRes = await fetchBackendHealth();
+      setHealth(healthRes);
+
+      if (!healthRes.ok || !healthRes.dbConnected) {
+        setLoading(false);
+        return;
+      }
+
+      const data = await fetchAdminBootstrap({ force });
+
+      setStats(data?.stats || null);
+      setProducts(data?.products || []);
+      setBrands(data?.brands || []);
+      setCategories(data?.categories || []);
+      setFreeGames(data?.games || []);
+      setOrders(data?.orders || []);
+      setCustomers(data?.customers || []);
+    } catch (err) {
+      setError(err?.message || 'Could not load admin dashboard.');
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    if (!signOutConfirmOpen || typeof window === 'undefined') return undefined;
+    const handleKeyDown = (event) => {
+      if (event.key === 'Escape') {
+        setSignOutConfirmOpen(false);
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [signOutConfirmOpen]);
+
+  useEffect(() => {
+    if (user?.role === 'admin') {
+      loadAllAdminData();
+      // Detect first-time Admin visitor via cookie and show guided walkthrough automatically
+      if (getCookie(COOKIE_KEYS.ADMIN_TOUR_DONE) !== '1') {
+        setAdminTourStep(0);
+        setAdminTourOpen(true);
+      }
+    } else {
+      setLoading(false);
+    }
+  }, [user, loadAllAdminData]);
+
+  const dismissAdminTour = () => {
+    setCookie(COOKIE_KEYS.ADMIN_TOUR_DONE, '1', 365);
+    setAdminTourOpen(false);
+    setActiveTab('overview');
+  };
+
+  const advanceAdminTour = () => {
+    const next = adminTourStep + 1;
+    if (next >= ADMIN_FIRST_VISIT_TOUR_STEPS.length) {
+      dismissAdminTour();
+      return;
+    }
+    setAdminTourStep(next);
+    setActiveTab(ADMIN_FIRST_VISIT_TOUR_STEPS[next].tab);
+  };
+
+  const activeTourItem =
+    user?.role === 'admin' && adminTourOpen
+      ? ADMIN_FIRST_VISIT_TOUR_STEPS[adminTourStep] || null
+      : null;
+
+  const measureAdminSpotlight = useCallback(() => {
+    if (!activeTourItem || typeof window === 'undefined') {
+      setSpotlightGeom(null);
+      return;
+    }
+
+    const vw = window.innerWidth || 1024;
+    const vh = window.innerHeight || 768;
+    const popoverWidth = Math.min(340, Math.max(260, vw - 24));
+    const estPopoverHeight = 190;
+    const targetEl = pageRef.current?.querySelector(`[data-admin-tour="${activeTourItem.target}"]`);
+
+    if (!targetEl) {
+      setSpotlightGeom({
+        hasCutout: false,
+        popoverTop: Math.max(16, Math.round((vh - estPopoverHeight) / 2)),
+        popoverLeft: Math.max(12, Math.round((vw - popoverWidth) / 2)),
+        popoverWidth,
+        placement: 'below',
+        arrowOffset: Math.round(popoverWidth / 2),
+      });
+      return;
+    }
+
+    const rawRect = targetEl.getBoundingClientRect();
+    if (!rawRect.width || !rawRect.height) {
+      setSpotlightGeom({
+        hasCutout: false,
+        popoverTop: Math.max(16, Math.round((vh - estPopoverHeight) / 2)),
+        popoverLeft: Math.max(12, Math.round((vw - popoverWidth) / 2)),
+        popoverWidth,
+        placement: 'below',
+        arrowOffset: Math.round(popoverWidth / 2),
+      });
+      return;
+    }
+
+    const pad = 6;
+    const top = Math.max(8, rawRect.top - pad);
+    const left = Math.max(8, rawRect.left - pad);
+    const width = Math.min(vw - 16, rawRect.width + pad * 2);
+    const height = Math.min(vh - top - 8, rawRect.height + pad * 2);
+
+    const spaceBelow = vh - (top + height);
+    const placement = spaceBelow >= estPopoverHeight || top < estPopoverHeight ? 'below' : 'above';
+
+    const popoverTop =
+      placement === 'below'
+        ? Math.max(12, Math.min(vh - estPopoverHeight - 12, top + height + 14))
+        : Math.max(12, top - estPopoverHeight - 14);
+
+    const targetCenterX = left + width / 2;
+    const popoverLeft = Math.max(12, Math.min(vw - popoverWidth - 12, targetCenterX - popoverWidth / 2));
+    const arrowOffset = Math.max(20, Math.min(popoverWidth - 20, targetCenterX - popoverLeft));
+
+    setSpotlightGeom({
+      hasCutout: true,
+      top,
+      left,
+      width,
+      height,
+      popoverTop,
+      popoverLeft,
+      popoverWidth,
+      placement,
+      arrowOffset,
+    });
+  }, [activeTourItem]);
+
+  useLayoutEffect(() => {
+    if (!activeTourItem) {
+      setSpotlightGeom(null);
+      return undefined;
+    }
+
+    const scrollTargetIntoView = () => {
+      const targetEl = pageRef.current?.querySelector(
+        `[data-admin-tour="${activeTourItem.target}"]`
+      );
+      if (targetEl && typeof targetEl.scrollIntoView === 'function') {
+        targetEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      }
+      measureAdminSpotlight();
+    };
+
+    scrollTargetIntoView();
+    const rafId = requestAnimationFrame(scrollTargetIntoView);
+    const timerId = setTimeout(scrollTargetIntoView, 80);
+    return () => {
+      cancelAnimationFrame(rafId);
+      clearTimeout(timerId);
+    };
+  }, [activeTourItem, measureAdminSpotlight]);
+
+  useEffect(() => {
+    if (!activeTourItem) return undefined;
+    window.addEventListener('resize', measureAdminSpotlight);
+    window.addEventListener('scroll', measureAdminSpotlight, { passive: true });
+    return () => {
+      window.removeEventListener('resize', measureAdminSpotlight);
+      window.removeEventListener('scroll', measureAdminSpotlight);
+    };
+  }, [activeTourItem, measureAdminSpotlight]);
+
+  if (!user || user.role !== 'admin') {
+    return <AdminLoginGate />;
+  }
+
+  return (
+    <div ref={pageRef} className="dt-container space-y-6 py-8 md:py-10">
+      {/* Admin Header (no extra Tour Guide button here as requested) */}
+      <div className="flex flex-wrap items-center justify-between gap-4 border-b border-border pb-5">
+        <div className="space-y-1">
+          <div className="flex flex-wrap items-center gap-2">
+            <Badge tone="accent">
+              <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />
+              Admin Control Panel
+            </Badge>
+            <Badge tone={health.dbConnected ? 'success' : 'warning'}>
+              <Database className="h-3 w-3" aria-hidden="true" />
+              {health.dbConnected ? 'MongoDB Atlas Connected' : 'Database Setup Pending'}
+            </Badge>
+          </div>
+          <h1 className="font-heading text-2xl font-bold text-text sm:text-3xl">
+            Store Management Dashboard
+          </h1>
+          <p className="text-xs text-text-muted">
+            Signed in as <strong className="text-text">{user.email}</strong>
+          </p>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2">
+          <Button
+            variant="secondary"
+            size="sm"
+            isLoading={loading}
+            onClick={() => loadAllAdminData({ force: true })}
+          >
+            <RefreshCw className="h-4 w-4" aria-hidden="true" />
+            Refresh Data
+          </Button>
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={() => setSignOutConfirmOpen(true)}
+          >
+            <LogOut className="h-4 w-4" aria-hidden="true" />
+            Sign Out
+          </Button>
+        </div>
+      </div>
+
+      {/* Sign Out Confirmation Modal */}
+      {signOutConfirmOpen && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="admin-signout-title"
+          className="fixed inset-0 z-[80] flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm"
+          onClick={() => setSignOutConfirmOpen(false)}
+        >
+          <div
+            className="dt-card w-full max-w-sm space-y-4 border border-border bg-surface p-6 shadow-2xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-start justify-between gap-3">
+              <div className="space-y-1">
+                <h2 id="admin-signout-title" className="font-heading text-lg font-bold text-text">
+                  Sign Out of Admin Portal?
+                </h2>
+                <p className="text-xs leading-relaxed text-text-muted">
+                  Your active Admin session will end and you will need to sign in again with
+                  security code verification.
+                </p>
+              </div>
+              <button
+                type="button"
+                aria-label="Close confirmation dialog"
+                onClick={() => setSignOutConfirmOpen(false)}
+                className="rounded-control p-1 text-text-muted transition-colors hover:bg-surface-2 hover:text-text"
+              >
+                <X className="h-4 w-4" aria-hidden="true" />
+              </button>
+            </div>
+
+            <div className="flex items-center justify-end gap-2 pt-1">
+              <Button
+                variant="secondary"
+                size="sm"
+                onClick={() => setSignOutConfirmOpen(false)}
+              >
+                Cancel
+              </Button>
+              <Button
+                variant="primary"
+                size="sm"
+                onClick={() => {
+                  setSignOutConfirmOpen(false);
+                  signOut();
+                  showToast({ message: 'Signed out from Admin Portal.', type: 'info' });
+                }}
+              >
+                <LogOut className="h-4 w-4" aria-hidden="true" />
+                Yes, Sign Out
+              </Button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Automatic First-Time Admin Spotlight & Floating Pointer Popover Guided Tour */}
+      {activeTourItem && spotlightGeom && (
+        <div
+          role="region"
+          aria-label="First-Time Admin Guided Tour"
+          className="fixed inset-0 z-[70] overflow-hidden"
+        >
+          {spotlightGeom.hasCutout ? (
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute rounded-xl ring-2 ring-white/95 transition-[top,left,width,height] duration-200 ease-out"
+              style={{
+                top: `${spotlightGeom.top}px`,
+                left: `${spotlightGeom.left}px`,
+                width: `${spotlightGeom.width}px`,
+                height: `${spotlightGeom.height}px`,
+                boxShadow: '0 0 0 9999px rgba(10, 14, 24, 0.76)',
+              }}
+            />
+          ) : (
+            <div aria-hidden="true" className="absolute inset-0 bg-[#0A0E18]/76" />
+          )}
+
+          <div
+            className="absolute rounded-2xl border border-slate-200 border-t-[3px] border-t-amber-400 bg-white p-4 text-[#11141B] shadow-[0_20px_50px_rgba(0,0,0,0.48)] transition-[top,left] duration-200 ease-out"
+            style={{
+              top: `${spotlightGeom.popoverTop}px`,
+              left: `${spotlightGeom.popoverLeft}px`,
+              width: `${spotlightGeom.popoverWidth}px`,
+            }}
+          >
+            {spotlightGeom.hasCutout &&
+              (spotlightGeom.placement === 'below' ? (
+                <span
+                  aria-hidden="true"
+                  className="absolute -top-2 h-3.5 w-3.5 -translate-x-1/2 rotate-45 border-l border-t border-amber-400 bg-white"
+                  style={{ left: `${spotlightGeom.arrowOffset}px` }}
+                />
+              ) : (
+                <span
+                  aria-hidden="true"
+                  className="absolute -bottom-2 h-3.5 w-3.5 -translate-x-1/2 rotate-45 border-b border-r border-slate-200 bg-white"
+                  style={{ left: `${spotlightGeom.arrowOffset}px` }}
+                />
+              ))}
+
+            <div className="flex items-start justify-between gap-2">
+              <div className="space-y-1">
+                <p className="font-mono text-[10px] font-bold uppercase tracking-wider text-amber-600">
+                  Admin Walkthrough · {adminTourStep + 1} of {ADMIN_FIRST_VISIT_TOUR_STEPS.length}
+                </p>
+                <h2 className="font-heading text-base font-bold text-[#11141B]">
+                  {activeTourItem.title}
+                </h2>
+              </div>
+              <button
+                type="button"
+                onClick={dismissAdminTour}
+                aria-label="Close Admin Tour"
+                className="rounded-control p-1 text-[#6B7280] hover:bg-slate-100 hover:text-[#11141B]"
+              >
+                <X className="h-4 w-4" aria-hidden="true" />
+              </button>
+            </div>
+
+            <p className="mt-1.5 text-xs leading-relaxed text-[#4B5563]">
+              {activeTourItem.body}
+            </p>
+
+            <div className="mt-4 flex items-center justify-between gap-2">
+              <span className="text-xs font-semibold text-amber-600">
+                {adminTourStep + 1} of {ADMIN_FIRST_VISIT_TOUR_STEPS.length}
+              </span>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={dismissAdminTour}
+                  className="rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-[#374151] hover:bg-slate-50"
+                >
+                  Skip Tour
+                </button>
+                <button
+                  type="button"
+                  onClick={advanceAdminTour}
+                  className="rounded-lg bg-[#111827] px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-[#1F2937]"
+                >
+                  {adminTourStep >= ADMIN_FIRST_VISIT_TOUR_STEPS.length - 1 ? 'Finish Tour' : 'Next'}
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* MongoDB Atlas Setup Warning if not yet configured */}
+      {!loading && !health.dbConnected && (
+        <div className="dt-card flex items-start gap-3 border-warning/50 bg-warning/10 p-4 text-xs">
+          <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-warning-text" aria-hidden="true" />
+          <div className="space-y-1">
+            <p className="font-heading text-sm font-bold text-text">
+              {health.ok
+                ? 'Backend running — waiting for MongoDB Atlas URL'
+                : 'Backend server is not running'}
+            </p>
+            <p className="text-text-muted">
+              Set <code className="font-mono text-text">MONGODB_URI</code> inside{' '}
+              <code className="font-mono text-text">backend/.env</code>, run{' '}
+              <code className="font-mono text-text">npm run backend:seed</code>, and start the
+              backend with <code className="font-mono text-text">npm run backend:dev</code>.
+            </p>
+          </div>
+        </div>
+      )}
+
+      {error && (
+        <div className="dt-card border-danger/40 bg-danger/10 p-4 text-xs text-danger-text">
+          {error}
+        </div>
+      )}
+
+      {/* Overview KPI Cards */}
+      {stats && (
+        <div
+          data-admin-tour="admin-kpis"
+          className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6"
+        >
+          <div className="dt-card p-3.5">
+            <p className="text-[11px] font-medium text-text-muted">Revenue (NPR)</p>
+            <p className="mt-1 font-mono text-base font-bold text-signal-text">
+              {formatPrice(stats.totalRevenue)}
+            </p>
+          </div>
+          <div className="dt-card p-3.5">
+            <p className="text-[11px] font-medium text-text-muted">Orders</p>
+            <p className="mt-1 font-mono text-base font-bold text-text">
+              {stats.totalOrders}{' '}
+              <span className="text-xs font-normal text-warning-text">
+                ({stats.pendingOrders} active)
+              </span>
+            </p>
+          </div>
+          <div className="dt-card p-3.5">
+            <p className="text-[11px] font-medium text-text-muted">Customers</p>
+            <p className="mt-1 font-mono text-base font-bold text-text">{stats.uniqueCustomers}</p>
+          </div>
+          <div className="dt-card p-3.5">
+            <p className="text-[11px] font-medium text-text-muted">Products</p>
+            <p className="mt-1 font-mono text-base font-bold text-text">
+              {stats.inStockProducts}{' '}
+              <span className="text-xs font-normal text-danger-text">
+                / {stats.outOfStockProducts} OOS
+              </span>
+            </p>
+          </div>
+          <div className="dt-card p-3.5">
+            <p className="text-[11px] font-medium text-text-muted">Brands</p>
+            <p className="mt-1 font-mono text-base font-bold text-text">{stats.totalBrands}</p>
+          </div>
+          <div className="dt-card p-3.5">
+            <p className="text-[11px] font-medium text-text-muted">Free Games</p>
+            <p className="mt-1 font-mono text-base font-bold text-text">{stats.totalFreeGames}</p>
+          </div>
+        </div>
+      )}
+
+      {/* Navigation Tabs */}
+      <div
+        data-admin-tour="admin-tabs"
+        className="dt-thin-scroll flex items-center gap-2 overflow-x-auto border-b border-border pb-3"
+      >
+        {ADMIN_TABS.map(({ id, label, Icon }) => {
+          const active = activeTab === id;
+          return (
+            <button
+              key={id}
+              type="button"
+              onClick={() => setActiveTab(id)}
+              className={`inline-flex min-h-[40px] shrink-0 items-center gap-2 rounded-pill border px-4 text-xs font-semibold transition-colors ${
+                active
+                  ? 'border-primary bg-primary text-white shadow-sm'
+                  : 'border-border bg-surface-2 text-text-muted hover:border-primary/40 hover:text-text'
+              }`}
+            >
+              <Icon className="h-4 w-4" aria-hidden="true" />
+              {label}
+            </button>
+          );
+        })}
+      </div>
+
+      {/* Tab Body */}
+      {activeTab === 'overview' && (
+        <AdminOverviewTab
+          stats={stats}
+          products={products}
+          brands={brands}
+          orders={orders}
+          freeGames={freeGames}
+          onSelectTab={setActiveTab}
+        />
+      )}
+      {activeTab === 'orders' && (
+        <AdminOrdersTab orders={orders} customers={customers} onRefresh={loadAllAdminData} />
+      )}
+      {activeTab === 'products' && (
+        <AdminProductsTab
+          products={products}
+          brands={brands}
+          categories={categories}
+          onRefresh={loadAllAdminData}
+          tourPreviewStep={activeTourItem?.productWizardStep || null}
+        />
+      )}
+      {activeTab === 'brands' && (
+        <AdminBrandsTab brands={brands} products={products} onRefresh={loadAllAdminData} />
+      )}
+      {activeTab === 'games' && (
+        <AdminFreeGamesTab games={freeGames} onRefresh={loadAllAdminData} />
+      )}
+    </div>
+  );
+}

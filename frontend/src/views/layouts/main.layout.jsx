@@ -1,0 +1,69 @@
+/**
+ * @file src/views/layouts/main.layout.jsx
+ * @description Global page shell composing SiteHeader, main content outlet, SiteFooter, MobileTabBar, CartDrawer, SearchModal, and ToastBanner.
+ * @layer View
+ * @usedBy AppRoutes.
+ */
+
+import { useEffect } from 'react';
+import { Outlet, useLocation } from 'react-router-dom';
+import { CartDrawer } from '../components/cart/cart-drawer.view.jsx';
+import { AdminSessionGuard } from '../components/admin/admin-session-guard.view.jsx';
+import { ScrollProgress } from '../components/common/scroll-progress.view.jsx';
+import { ToastBanner } from '../components/common/toast.view.jsx';
+import { MobileTabBar } from '../components/layout/mobile-tab-bar.view.jsx';
+import { SearchModal } from '../components/layout/search-modal.view.jsx';
+import { SiteFooter } from '../components/layout/site-footer.view.jsx';
+import { SiteHeader } from '../components/layout/site-header.view.jsx';
+import { CouponCelebrationModal } from '../components/promo/coupon-celebration-modal.view.jsx';
+import { FreeGameModal } from '../components/promo/free-game-modal.view.jsx';
+import { FullScreenConfettiEffect } from '../components/promo/fullscreen-confetti-effect.view.jsx';
+import { LineupIntroModal } from '../components/promo/lineup-intro-modal.view.jsx';
+import { SpinBoardModal } from '../components/promo/spin-board-modal.view.jsx';
+
+/**
+ * Renders the shared storefront shell and scrolls to top on route navigation.
+ * @returns {JSX.Element} Main layout wrapper.
+ */
+export function MainLayout() {
+  const { pathname, hash } = useLocation();
+
+  useEffect(() => {
+    if (!hash) {
+      window.scrollTo({ top: 0, behavior: 'auto' });
+    }
+  }, [pathname, hash]);
+
+  return (
+    <div className="relative z-0 flex min-h-screen flex-col bg-bg text-text">
+      <AdminSessionGuard />
+      <ScrollProgress />
+
+      <a
+        href="#main-content"
+        className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-control focus:bg-primary focus:px-4 focus:py-2 focus:text-sm focus:font-semibold focus:text-white"
+      >
+        Skip to content
+      </a>
+
+      <SiteHeader />
+
+      <main id="main-content" className="flex-1">
+        <div key={pathname} className="dt-route-in">
+          <Outlet />
+        </div>
+      </main>
+
+      <SiteFooter />
+      <MobileTabBar />
+      <CartDrawer />
+      <LineupIntroModal />
+      <FreeGameModal />
+      <SpinBoardModal />
+      <CouponCelebrationModal />
+      <FullScreenConfettiEffect />
+      <SearchModal />
+      <ToastBanner />
+    </div>
+  );
+}
