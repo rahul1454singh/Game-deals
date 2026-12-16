@@ -11,6 +11,7 @@ import {
   Database,
   Gamepad2,
   LogOut,
+  Mail,
   Package,
   RefreshCw,
   ShieldCheck,
@@ -132,6 +133,7 @@ export function AdminPage() {
   const [freeGames, setFreeGames] = useState([]);
   const [orders, setOrders] = useState([]);
   const [customers, setCustomers] = useState([]);
+  const [emailConfig, setEmailConfig] = useState(null);
 
   // Cookie-driven automatic Admin Spotlight Guided Tour (no tour button rendered anywhere in /admin)
   const pageRef = useRef(null);
@@ -162,6 +164,7 @@ export function AdminPage() {
       setFreeGames(data?.games || []);
       setOrders(data?.orders || []);
       setCustomers(data?.customers || []);
+      setEmailConfig(data?.emailConfig || null);
     } catch (err) {
       setError(err?.message || 'Could not load admin dashboard.');
     } finally {
@@ -661,8 +664,14 @@ export function AdminPage() {
                 <Database className="h-3 w-3" aria-hidden="true" />
                 {health.dbConnected ? 'MongoDB Atlas Connected' : 'Database Setup Pending'}
               </Badge>
+              {emailConfig && (
+                <Badge tone={emailConfig.configured ? 'success' : 'warning'}>
+                  <Mail className="h-3 w-3" aria-hidden="true" />
+                  {emailConfig.configured ? 'Order Email Active' : 'SMTP Setup Pending'}
+                </Badge>
+              )}
             </div>
-            <h1 className="font-heading text-2xl font-bold text-text sm:text-3xl">
+            <h1 data-scroll-heading className="font-heading text-2xl font-bold text-text sm:text-3xl">
               Store Management Dashboard
             </h1>
             <p className="text-xs text-text-muted">
@@ -723,41 +732,47 @@ export function AdminPage() {
           data-admin-tour="admin-kpis"
           className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6"
         >
-          <div className="dt-card p-3.5">
-            <p className="text-[11px] font-medium text-text-muted">Revenue (NPR)</p>
-            <p className="mt-1 font-mono text-base font-bold text-signal-text">
+          <div data-scroll-card data-spotlight className="dt-card dt-card-interactive dt-spotlight-surface p-3.5">
+            <p className="relative z-10 text-[11px] font-medium text-text-muted">Revenue (NPR)</p>
+            <p className="relative z-10 mt-1 font-mono text-base font-bold text-signal-text">
               {formatPrice(stats.totalRevenue)}
             </p>
           </div>
-          <div className="dt-card p-3.5">
-            <p className="text-[11px] font-medium text-text-muted">Orders</p>
-            <p className="mt-1 font-mono text-base font-bold text-text">
+          <div data-scroll-card data-spotlight className="dt-card dt-card-interactive dt-spotlight-surface p-3.5">
+            <p className="relative z-10 text-[11px] font-medium text-text-muted">Orders</p>
+            <p className="relative z-10 mt-1 font-mono text-base font-bold text-text">
               {stats.totalOrders}{' '}
               <span className="text-xs font-normal text-warning-text">
                 ({stats.pendingOrders} active)
               </span>
             </p>
           </div>
-          <div className="dt-card p-3.5">
-            <p className="text-[11px] font-medium text-text-muted">Customers</p>
-            <p className="mt-1 font-mono text-base font-bold text-text">{stats.uniqueCustomers}</p>
+          <div data-scroll-card data-spotlight className="dt-card dt-card-interactive dt-spotlight-surface p-3.5">
+            <p className="relative z-10 text-[11px] font-medium text-text-muted">Customers</p>
+            <p className="relative z-10 mt-1 font-mono text-base font-bold text-text">
+              {stats.uniqueCustomers}
+            </p>
           </div>
-          <div className="dt-card p-3.5">
-            <p className="text-[11px] font-medium text-text-muted">Products</p>
-            <p className="mt-1 font-mono text-base font-bold text-text">
+          <div data-scroll-card data-spotlight className="dt-card dt-card-interactive dt-spotlight-surface p-3.5">
+            <p className="relative z-10 text-[11px] font-medium text-text-muted">Products</p>
+            <p className="relative z-10 mt-1 font-mono text-base font-bold text-text">
               {stats.inStockProducts}{' '}
               <span className="text-xs font-normal text-danger-text">
                 / {stats.outOfStockProducts} OOS
               </span>
             </p>
           </div>
-          <div className="dt-card p-3.5">
-            <p className="text-[11px] font-medium text-text-muted">Brands</p>
-            <p className="mt-1 font-mono text-base font-bold text-text">{stats.totalBrands}</p>
+          <div data-scroll-card data-spotlight className="dt-card dt-card-interactive dt-spotlight-surface p-3.5">
+            <p className="relative z-10 text-[11px] font-medium text-text-muted">Brands</p>
+            <p className="relative z-10 mt-1 font-mono text-base font-bold text-text">
+              {stats.totalBrands}
+            </p>
           </div>
-          <div className="dt-card p-3.5">
-            <p className="text-[11px] font-medium text-text-muted">Free Games</p>
-            <p className="mt-1 font-mono text-base font-bold text-text">{stats.totalFreeGames}</p>
+          <div data-scroll-card data-spotlight className="dt-card dt-card-interactive dt-spotlight-surface p-3.5">
+            <p className="relative z-10 text-[11px] font-medium text-text-muted">Free Games</p>
+            <p className="relative z-10 mt-1 font-mono text-base font-bold text-text">
+              {stats.totalFreeGames}
+            </p>
           </div>
         </div>
       )}
@@ -788,34 +803,38 @@ export function AdminPage() {
       </div>
 
       {/* Tab Body */}
-      {activeTab === 'overview' && (
-        <AdminOverviewTab
-          stats={stats}
-          products={products}
-          brands={brands}
-          orders={orders}
-          freeGames={freeGames}
-          onSelectTab={setActiveTab}
-        />
-      )}
-      {activeTab === 'orders' && (
-        <AdminOrdersTab orders={orders} customers={customers} onRefresh={loadAllAdminData} />
-      )}
-      {activeTab === 'products' && (
-        <AdminProductsTab
-          products={products}
-          brands={brands}
-          categories={categories}
-          onRefresh={loadAllAdminData}
-          tourPreviewStep={activeTourItem?.productWizardStep || null}
-        />
-      )}
-      {activeTab === 'brands' && (
-        <AdminBrandsTab brands={brands} products={products} onRefresh={loadAllAdminData} />
-      )}
-      {activeTab === 'games' && (
-        <AdminFreeGamesTab games={freeGames} onRefresh={loadAllAdminData} />
-      )}
+      <div key={activeTab} className="dt-admin-panel-in">
+        {activeTab === 'overview' && (
+          <AdminOverviewTab
+            stats={stats}
+            products={products}
+            brands={brands}
+            orders={orders}
+            freeGames={freeGames}
+            emailConfig={emailConfig}
+            onEmailConfigUpdate={setEmailConfig}
+            onSelectTab={setActiveTab}
+          />
+        )}
+        {activeTab === 'orders' && (
+          <AdminOrdersTab orders={orders} customers={customers} onRefresh={loadAllAdminData} />
+        )}
+        {activeTab === 'products' && (
+          <AdminProductsTab
+            products={products}
+            brands={brands}
+            categories={categories}
+            onRefresh={loadAllAdminData}
+            tourPreviewStep={activeTourItem?.productWizardStep || null}
+          />
+        )}
+        {activeTab === 'brands' && (
+          <AdminBrandsTab brands={brands} products={products} onRefresh={loadAllAdminData} />
+        )}
+        {activeTab === 'games' && (
+          <AdminFreeGamesTab games={freeGames} onRefresh={loadAllAdminData} />
+        )}
+      </div>
       </div>
       {signOutConfirmModal}
       {adminTourOverlay}

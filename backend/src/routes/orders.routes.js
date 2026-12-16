@@ -4,6 +4,8 @@
  */
 
 import { Router } from 'express';
+import jwt from 'jsonwebtoken';
+import { env } from '../config/env.js';
 import {
   attachOptionalUser,
   requireAuth,
@@ -11,6 +13,10 @@ import {
 } from '../middleware/auth.middleware.js';
 import { OrderModel } from '../models/order.model.js';
 import { ProductModel } from '../models/product.model.js';
+import {
+  sendCustomerOrderCopyEmail,
+  sendOrderNotificationEmail,
+} from '../utils/mailer.util.js';
 
 const ORDER_NUMBER_YEAR = () => new Date().getFullYear();
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -58,38 +64,67 @@ export function calculateServerOrderPricing({ subtotal, couponCode, deliveryZone
  * @param {string} rawMethod - Selected payment method label or code.
  * @param {string} deliveryZone - Delivery zone ('inside-valley' | 'outside-valley').
  * @param {number} advanceRequired - Required 10% advance amount in NPR.
+ * @param {{ autoComplete?: boolean }} [options] - When true, marks checkout orders as automatically paid.
  * @returns {{ method: string, label: string, status: string, gateway: string, advanceAmount: number, note: string }} Payment setup snapshot.
  */
-export function buildInitialPaymentSetup(rawMethod, deliveryZone, advanceRequired = 0) {
+export function buildInitialPaymentSetup(
+  rawMethod,
+  deliveryZone,
+  advanceRequired = 0,
+  { autoComplete = false } = {}
+) {
   const normalized = String(rawMethod || 'cod')
     .trim()
     .toLowerCase();
 
-  let method = 'cod';
-  let label = 'Cash on Delivery';
-  let gateway = 'none';
+  const METHOD_TABLE = [
+    {
+      match: 'esewa',
+      method: 'esewa',
+      cleanLabel: 'eSewa Digital Wallet',
+      setupLabel: 'eSewa Wallet (Setup Mode)',
+      gateway: 'esewa',
+    },
+    {
+      match: 'khalti',
+      method: 'khalti',
+      cleanLabel: 'Khalti Digital Wallet',
+      setupLabel: 'Khalti Wallet (Setup Mode)',
+      gateway: 'khalti',
+    },
+    {
+      match: 'fonepay',
+      method: 'fonepay',
+      cleanLabel: 'Fonepay QR',
+      setupLabel: 'Fonepay QR (Setup Mode)',
+      gateway: 'fonepay',
+    },
+    {
+      match: 'bank',
+      method: 'bank_transfer',
+      cleanLabel: 'Bank Transfer / ConnectIPS',
+      setupLabel: 'Bank Transfer (Setup Mode)',
+      gateway: 'bank_transfer',
+    },
+  ];
 
-  if (normalized.includes('esewa')) {
-    method = 'esewa';
-    label = 'eSewa Wallet (Setup Mode)';
-    gateway = 'esewa';
-  } else if (normalized.includes('khalti')) {
-    method = 'khalti';
-    label = 'Khalti Wallet (Setup Mode)';
-    gateway = 'khalti';
-  } else if (normalized.includes('fonepay')) {
-    method = 'fonepay';
-    label = 'Fonepay QR (Setup Mode)';
-    gateway = 'fonepay';
-  } else if (normalized.includes('bank')) {
-    method = 'bank_transfer';
-    label = 'Bank Transfer (Setup Mode)';
-    gateway = 'bank_transfer';
-  }
+  const matched = METHOD_TABLE.find((entry) => normalized.includes(entry.match));
+  const method = matched ? matched.method : 'cod';
+  const gateway = matched ? matched.gateway : 'none';
+  const label = matched
+    ? autoComplete
+      ? matched.cleanLabel
+      : matched.setupLabel
+    : 'Cash on Delivery';
 
   const isOutside = deliveryZone === 'outside-valley';
-  const status =
-    method === 'cod' ? (isOutside ? 'advance_pending' : 'cod_due') : 'setup_pending';
+  const status = autoComplete
+    ? 'paid'
+    : method === 'cod'
+      ? isOutside
+        ? 'advance_pending'
+        : 'cod_due'
+      : 'setup_pending';
 
   return {
     method,
@@ -97,10 +132,11 @@ export function buildInitialPaymentSetup(rawMethod, deliveryZone, advanceRequire
     status,
     gateway,
     advanceAmount: Math.max(0, Number(advanceRequired) || 0),
-    note:
-      method === 'cod'
+    note: autoComplete
+      ? `Payment marked as Done automatically when the customer clicked Review Order (${label}).`
+      : method === 'cod'
         ? 'Cash on Delivery selected. Payment gateway ready for future online settlement.'
-        : `${label} initialized in setup mode â€” awaiting merchant gateway verification keys.`,
+        : `${label} initialized in setup mode — awaiting merchant gateway verification keys.`,
   };
 }
 
@@ -210,17 +246,21 @@ ordersRouter.post('/', attachOptionalUser, async (req, res, next) => {
       couponCode: body.couponCode,
       deliveryZone,
     });
+    const autoCompleteCheckoutPayment = env.payment.mode !== 'live_gateway';
     const paymentSetup = buildInitialPaymentSetup(
       body.paymentMethod,
       deliveryZone,
-      verifiedPricing.advanceRequired
+      verifiedPricing.advanceRequired,
+      { autoComplete: autoCompleteCheckoutPayment }
     );
 
     const orderNumber = `GD-${ORDER_NUMBER_YEAR()}-${Math.floor(1000 + Math.random() * 9000)}`;
     const defaultStatus =
-      deliveryZone === 'outside-valley'
-        ? 'Pending 10% Advance Verification'
-        : 'Confirmed (Preparing Dispatch)';
+      paymentSetup.status === 'paid'
+        ? 'Confirmed (Payment Done)'
+        : deliveryZone === 'outside-valley'
+          ? 'Pending 10% Advance Verification'
+          : 'Confirmed (Preparing Dispatch)';
 
     const created = await OrderModel.create({
       orderNumber,
@@ -242,7 +282,7 @@ ordersRouter.post('/', attachOptionalUser, async (req, res, next) => {
         method: paymentSetup.method,
         status: paymentSetup.status,
         gateway: paymentSetup.gateway,
-        transactionRef: null,
+        transactionRef: paymentSetup.status === 'paid' ? `PAID-${orderNumber}` : null,
         advanceAmount: paymentSetup.advanceAmount,
         note: paymentSetup.note,
       },
@@ -257,9 +297,111 @@ ordersRouter.post('/', attachOptionalUser, async (req, res, next) => {
         total: verifiedPricing.total,
         advanceRequired: verifiedPricing.advanceRequired,
       },
+      emailNotification: {
+        status: 'pending',
+        recipient: env.smtp.ownerEmails.join(', '),
+        messageId: null,
+        sentAt: null,
+        error: '',
+      },
     });
 
-    res.status(201).json({ order: created.toJSON() });
+    const emailResult = await sendOrderNotificationEmail(created.toJSON());
+    if (env.smtp.sendCustomerCopy) {
+      await sendCustomerOrderCopyEmail(created.toJSON()).catch(() => {});
+    }
+    created.emailNotification = {
+      status: emailResult.status,
+      recipient: emailResult.recipient,
+      messageId: emailResult.messageId,
+      sentAt: emailResult.sentAt,
+      error: emailResult.error || '',
+    };
+    await created.save().catch(() => {});
+
+    const orderPrizeSyncToken = jwt.sign(
+      { purpose: 'order-spin-prize-sync', orderNumber },
+      env.jwtSecret,
+      { expiresIn: '2h' }
+    );
+
+    res.status(201).json({ order: created.toJSON(), orderPrizeSyncToken });
+  } catch (err) {
+    next(err);
+  }
+});
+
+ordersRouter.post('/:orderNumber/spin-prizes', async (req, res, next) => {
+  try {
+    const syncToken = String(req.body?.syncToken || '').trim();
+    const rawPrize = req.body?.prize || {};
+    if (!syncToken) {
+      res.status(401).json({ error: 'Order prize sync token is required.' });
+      return;
+    }
+
+    let decoded = null;
+    try {
+      decoded = jwt.verify(syncToken, env.jwtSecret);
+    } catch {
+      res.status(401).json({ error: 'Invalid or expired order prize sync token.' });
+      return;
+    }
+
+    if (
+      decoded?.purpose !== 'order-spin-prize-sync' ||
+      decoded?.orderNumber !== req.params.orderNumber
+    ) {
+      res.status(403).json({ error: 'Order prize sync token does not match this order.' });
+      return;
+    }
+
+    const title = String(rawPrize.title || '').trim();
+    if (!title) {
+      res.status(400).json({ error: 'Prize title is required.' });
+      return;
+    }
+
+    const order = await OrderModel.findOne({ orderNumber: req.params.orderNumber });
+    if (!order) {
+      res.status(404).json({ error: 'Order not found.' });
+      return;
+    }
+
+    const claimCode = String(rawPrize.claimCode || 'SPIN WIN').trim();
+    const existingPrizes = Array.isArray(order.spinPrizes) ? order.spinPrizes : [];
+    const alreadyRecorded = existingPrizes.some(
+      (p) =>
+        (p.claimCode && p.claimCode === claimCode) ||
+        (p.id && rawPrize.id && p.id === rawPrize.id)
+    );
+
+    if (!alreadyRecorded) {
+      order.spinPrizes = [
+        ...existingPrizes,
+        {
+          id: String(rawPrize.id || `prize-${Date.now()}`),
+          title,
+          valueNpr: Math.max(0, Number(rawPrize.valueNpr) || 0),
+          claimCode,
+          categorySlug: String(rawPrize.categorySlug || 'accessories'),
+          note: 'Won on Post-Checkout Paid Order Spin',
+        },
+      ];
+      await order.save();
+
+      const emailResult = await sendOrderNotificationEmail(order.toJSON());
+      order.emailNotification = {
+        status: emailResult.status,
+        recipient: emailResult.recipient,
+        messageId: emailResult.messageId,
+        sentAt: emailResult.sentAt,
+        error: emailResult.error || '',
+      };
+      await order.save().catch(() => {});
+    }
+
+    res.json({ order: order.toJSON() });
   } catch (err) {
     next(err);
   }

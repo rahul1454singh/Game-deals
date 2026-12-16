@@ -81,17 +81,17 @@ export function SiteHeader() {
       <header
         ref={headerRef}
         data-visible={isNavbarVisible ? 'true' : 'false'}
-        className={`sticky top-3 z-40 px-2.5 transition-all duration-300 ease-out sm:px-4 md:px-6 ${
+        className={`sticky top-3 z-40 px-2.5 will-change-transform transition-[transform,opacity] duration-300 ease-out sm:px-4 md:px-6 ${
           isNavbarVisible
             ? 'translate-y-0 opacity-100'
             : '-translate-y-[calc(100%+24px)] opacity-0 pointer-events-none'
         }`}
       >
         <div className="relative mx-auto grid h-14 max-w-container grid-cols-[auto_1fr_auto] items-center gap-2 px-3 md:flex md:justify-between md:gap-3 md:px-6">
-          {/* Expanding left-to-right opaque/frosted pill surface backdrop */}
+          {/* Expanding left-to-right opaque pill surface backdrop (avoids full-width GPU blur lag during scroll) */}
           <div
             aria-hidden="true"
-            className="dt-navbar-pill dt-navbar-expand-ltr pointer-events-none absolute inset-0 z-0 w-full rounded-full border border-border bg-surface/95 md:backdrop-blur-md"
+            className="dt-navbar-pill dt-navbar-expand-ltr pointer-events-none absolute inset-0 z-0 w-full rounded-full border border-border bg-surface/[0.97]"
           />
 
           {/* Step 1: Mobile left menu toggle + Desktop left-anchored Brand Logo */}

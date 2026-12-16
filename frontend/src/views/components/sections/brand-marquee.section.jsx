@@ -296,7 +296,7 @@ export function BrandMarqueeSection({ products = [], spotlightBrandSlug = 'ajazz
   ];
 
   return (
-    <section className="border-y border-border bg-surface/50 py-12 md:py-16">
+    <section data-pause-offscreen className="border-y border-border bg-surface/50 py-12 md:py-16">
       <div className="dt-container space-y-12">
         {/* Eye-Catching Brand Spotlight Header */}
         <div className="space-y-5">
@@ -314,7 +314,10 @@ export function BrandMarqueeSection({ products = [], spotlightBrandSlug = 'ajazz
                   <span className="text-[11px] text-text-muted">· Featured Drop</span>
                 </div>
 
-                <h2 className="font-heading text-3xl font-bold tracking-tight text-text sm:text-4xl">
+                <h2
+                  data-scroll-heading
+                  className="font-heading text-3xl font-bold tracking-tight text-text sm:text-4xl"
+                >
                   <span className="relative mr-2.5 inline-block pb-1">
                     <span className="dt-spotlight-brand">{spotlightBrand.name}</span>
                     <span
@@ -340,7 +343,9 @@ export function BrandMarqueeSection({ products = [], spotlightBrandSlug = 'ajazz
             <div className="flex flex-col gap-4 lg:flex-row lg:items-stretch">
               {/* Left Animated Promo Card (Real Floating Cutout Hardware, No % Tag) */}
               <div
-                className="dt-promo-sheen relative flex min-h-[345px] w-full shrink-0 flex-col justify-between overflow-hidden rounded-[22px] border border-primary/45 p-6 text-[#F2F4F8] shadow-card-hover lg:w-[325px]"
+                data-scroll-band
+                data-spotlight
+                className="dt-promo-sheen dt-spotlight-surface relative flex min-h-[345px] w-full shrink-0 flex-col justify-between overflow-hidden rounded-[22px] border border-primary/45 p-6 text-[#F2F4F8] shadow-card-hover lg:w-[325px]"
                 style={{
                   background:
                     'linear-gradient(145deg, #0D1229 0%, #15173B 58%, #3B2896 86%, #6C47FF 100%)',
@@ -355,10 +360,14 @@ export function BrandMarqueeSection({ products = [], spotlightBrandSlug = 'ajazz
                     clipPath: 'polygon(100% 34%, 100% 100%, 24% 100%)',
                   }}
                 />
-                {/* Soft Top-Left Indigo Ambient Glow */}
+                {/* Soft Top-Left Indigo Ambient Glow (zero-blur radial gradient) */}
                 <div
                   aria-hidden="true"
-                  className="pointer-events-none absolute -left-12 -top-12 h-44 w-44 rounded-full bg-primary/25 blur-2xl"
+                  className="pointer-events-none absolute -left-12 -top-12 h-52 w-52 rounded-full"
+                  style={{
+                    background:
+                      'radial-gradient(circle, rgba(124, 92, 255, 0.28) 0%, transparent 70%)',
+                  }}
                 />
 
                 <div className="relative z-20 max-w-[235px] space-y-3">
@@ -449,7 +458,11 @@ export function BrandMarqueeSection({ products = [], spotlightBrandSlug = 'ajazz
                   className="dt-thin-scroll flex w-full snap-x snap-proximity gap-4 overflow-x-auto scroll-smooth px-0 py-1 touch-pan-x md:px-2"
                 >
                   {spotlightProducts.map((product) => (
-                    <div key={product.id} className="w-[220px] shrink-0 snap-start sm:w-[235px]">
+                    <div
+                      key={product.id}
+                      data-scroll-card
+                      className="w-[220px] shrink-0 snap-start sm:w-[235px]"
+                    >
                       <ProductCard product={product} />
                     </div>
                   ))}
@@ -470,9 +483,15 @@ export function BrandMarqueeSection({ products = [], spotlightBrandSlug = 'ajazz
 
         {/* Dual-Row White-on-Black Scrolling Brand Marquee (Small & Big Screens) */}
         <Reveal index={0} className="space-y-4">
-          <h3 className="font-heading text-xl font-semibold text-text">Trusted Hardware Brands</h3>
+          <h3 data-scroll-heading className="font-heading text-xl font-semibold text-text">
+            Trusted Hardware Brands
+          </h3>
 
-          <div className="relative overflow-hidden rounded-[22px] border border-white/10 bg-[#050608] pt-8 pb-5 shadow-card-hover">
+          <div
+            data-scroll-marquee
+            data-scroll-band
+            className="relative overflow-hidden rounded-[22px] border border-white/10 bg-[#050608] pt-8 pb-5 shadow-card-hover"
+          >
             {/* Soft Left / Right Edge Fade Masks */}
             <div
               aria-hidden="true"

@@ -28,7 +28,9 @@ export function CategoriesPage() {
           <span className="mx-2">/</span>
           <span className="text-text">Categories</span>
         </nav>
-        <h1 className="font-heading text-3xl font-bold text-text md:text-4xl">All Categories</h1>
+        <h1 data-scroll-heading className="font-heading text-3xl font-bold text-text md:text-4xl">
+          All Categories
+        </h1>
         <p className="max-w-2xl text-sm text-text-muted">
           Explore all {categories.length} <GameDealsText /> hardware categories, from magnetic
           keyboards and wireless mice to racing wheels and studio controllers.
@@ -42,7 +44,9 @@ export function CategoriesPage() {
             <Link
               key={cat.id}
               to={buildCategoryRoute(cat.slug)}
-              className="dt-card dt-card-interactive group flex flex-col justify-between p-5"
+              data-scroll-card
+              data-spotlight
+              className="dt-card dt-card-interactive dt-spotlight-surface group flex flex-col justify-between p-5"
             >
               <div className="space-y-2">
                 <div className="flex items-center justify-between">

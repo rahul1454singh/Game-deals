@@ -31,6 +31,33 @@ if (
   throw new Error('A strong custom JWT_SECRET (24+ chars) must be configured in production.');
 }
 
+const clientOrigins = String(process.env.CLIENT_ORIGIN || 'http://localhost:5173,http://localhost:4173')
+  .split(',')
+  .map((origin) => origin.trim())
+  .filter(Boolean);
+
+const adminSeedEmail = String(process.env.ADMIN_EMAIL || 'admin@gamedeals.com.np')
+  .trim()
+  .toLowerCase();
+
+const smtpPort = Number(process.env.SMTP_PORT) || 587;
+const rawSmtpSecure = String(process.env.SMTP_SECURE || '').trim().toLowerCase();
+const smtpSecure = rawSmtpSecure ? rawSmtpSecure === 'true' : smtpPort === 465;
+const smtpService = String(process.env.SMTP_SERVICE || '').trim();
+const smtpHost = String(process.env.SMTP_HOST || '').trim();
+const smtpUser = String(process.env.SMTP_USER || '').trim();
+const smtpPass = String(process.env.SMTP_PASS || '').trim();
+const ownerEmails = String(
+  process.env.OWNER_NOTIFICATION_EMAIL ||
+    process.env.ADMIN_ORDER_EMAIL ||
+    process.env.ADMIN_EMAIL ||
+    smtpUser ||
+    ''
+)
+  .split(',')
+  .map((email) => email.trim().toLowerCase())
+  .filter((email) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email));
+
 export const env = Object.freeze({
   nodeEnv,
   port: Number(process.env.PORT) || 5000,
@@ -38,15 +65,10 @@ export const env = Object.freeze({
   isMongoConfigured: !isPlaceholderMongoUri,
   jwtSecret: process.env.JWT_SECRET || 'gamedeals-dev-jwt-secret-change-me',
   jwtExpiresIn: process.env.JWT_EXPIRES_IN || '7d',
-  clientOrigins: String(process.env.CLIENT_ORIGIN || 'http://localhost:5173,http://localhost:4173')
-    .split(',')
-    .map((origin) => origin.trim())
-    .filter(Boolean),
+  clientOrigins,
   adminSeed: {
     name: process.env.ADMIN_NAME || 'GAME DEALS Admin',
-    email: String(process.env.ADMIN_EMAIL || 'admin@gamedeals.com.np')
-      .trim()
-      .toLowerCase(),
+    email: adminSeedEmail,
     password: process.env.ADMIN_PASSWORD || 'ChangeMeAdmin@123',
   },
   payment: {
@@ -54,5 +76,21 @@ export const env = Object.freeze({
     esewaMerchantCode: process.env.ESEWA_MERCHANT_CODE || '',
     khaltiSecretKey: process.env.KHALTI_SECRET_KEY || '',
     fonepayMerchantId: process.env.FONEPAY_MERCHANT_ID || '',
+  },
+  smtp: {
+    service: smtpService,
+    host: smtpHost,
+    port: smtpPort,
+    secure: smtpSecure,
+    user: smtpUser,
+    pass: smtpPass,
+    fromName: String(process.env.SMTP_FROM_NAME || 'GAME DEALS Nepal').trim(),
+    fromEmail: String(process.env.SMTP_FROM_EMAIL || smtpUser || 'no-reply@gamedeals.com.np').trim(),
+    ownerEmails,
+    storeBaseUrl: String(process.env.STORE_BASE_URL || clientOrigins[0] || 'http://localhost:5173')
+      .trim()
+      .replace(/\/+$/, ''),
+    sendCustomerCopy:
+      String(process.env.SMTP_SEND_CUSTOMER_COPY || 'false').trim().toLowerCase() === 'true',
   },
 });

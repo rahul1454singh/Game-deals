@@ -48,6 +48,14 @@ import {
   importAndOptimizeImageUrl,
   optimizeUploadedImage,
 } from '../src/utils/image-optimizer.util.js';
+import {
+  BRAND_LOGO_CID,
+  buildOrderNotificationContent,
+  extractOrderPrizeSummary,
+  getSmtpStatusSummary,
+  sendOrderNotificationEmail,
+  setMailerTestOverride,
+} from '../src/utils/mailer.util.js';
 import { normalizeProductImages } from '../src/utils/url.util.js';
 
 async function withServer(fn, overrides = {}) {
@@ -185,6 +193,13 @@ test('buildInitialPaymentSetup maps COD and digital gateways consistently', () =
   );
   assert.equal(buildInitialPaymentSetup('esewa', 'inside-valley', 0).status, 'setup_pending');
   assert.equal(buildInitialPaymentSetup('khalti', 'inside-valley', 0).gateway, 'khalti');
+
+  const autoPaidDigital = buildInitialPaymentSetup('esewa', 'outside-valley', 500, {
+    autoComplete: true,
+  });
+  assert.equal(autoPaidDigital.status, 'paid');
+  assert.equal(autoPaidDigital.label, 'eSewa Digital Wallet');
+  assert.match(autoPaidDigital.note, /marked as Done automatically/i);
 });
 
 test('auth rate limiter enforces 429 after max login attempts', async () => {
@@ -1063,5 +1078,366 @@ test('GET /api/admin/bootstrap returns single-pass lean dashboard payload, norma
     } else {
       delete process.env.NODE_ENV;
     }
+  }
+});
+
+test('Nodemailer buildOrderNotificationContent embeds CID logo, full customer details, and explicit prize win/loss verdict', () => {
+  const winningOrder = {
+    orderNumber: 'GD-2026-7777',
+    userId: null,
+    createdAt: '2026-12-16T10:00:00Z',
+    status: 'Pending 10% Advance Verification',
+    deliveryZone: 'outside-valley',
+    email: 'gamer@example.com',
+    phone: '9841001122',
+    address: {
+      recipientName: 'Sita Gurung',
+      street: 'Lakeside <script>alert(1)</script>',
+      city: 'Pokhara',
+      district: 'Kaski',
+      notes: 'Call before delivery',
+    },
+    paymentMethod: 'eSewa Wallet (Setup Mode)',
+    payment: {
+      method: 'esewa',
+      status: 'setup_pending',
+      gateway: 'esewa',
+      transactionRef: 'PAY-SETUP-123',
+      advanceAmount: 950,
+      note: 'Awaiting verification',
+    },
+    couponCode: 'HEX10',
+    items: [
+      {
+        key: 'kb-1',
+        productId: 'ajazz-ak820',
+        name: 'Ajazz AK820 Keyboard',
+        variantLabel: 'White / Linear',
+        quantity: 1,
+        price: 10500,
+      },
+      {
+        key: 'gift-1',
+        productId: 'prize-cable',
+        name: 'Coiled Aviator Cable',
+        variantLabel: 'GD-PRIZE-4411',
+        quantity: 1,
+        price: 0,
+        wonFromSpin: true,
+        claimCode: 'GD-PRIZE-4411',
+      },
+    ],
+    spinPrizes: [
+      {
+        id: 'sp-1',
+        title: 'Coiled Aviator Cable',
+        valueNpr: 1200,
+        claimCode: 'GD-PRIZE-4411',
+      },
+    ],
+    freeGames: [
+      {
+        id: 'fg-1',
+        title: 'Hollow Knight',
+        platform: 'Steam PC Key',
+        genre: 'Metroidvania',
+        tier: 2,
+        regularPrice: 1450,
+      },
+    ],
+    pricing: {
+      subtotal: 10500,
+      discount: 1050,
+      deliveryFee: null,
+      total: 9450,
+      advanceRequired: 945,
+    },
+  };
+
+  const winSummary = extractOrderPrizeSummary(winningOrder);
+  assert.equal(winSummary.hasWonSpinPrize, true);
+  assert.equal(winSummary.spinPrizes.length, 1);
+  assert.equal(winSummary.hasFreeGames, true);
+  assert.equal(winSummary.postOrderSpinUnlock.spins, 3);
+
+  const winContent = buildOrderNotificationContent({
+    ...winningOrder,
+    paymentMethod: 'eSewa Digital Wallet',
+    payment: { method: 'esewa', status: 'paid', transactionRef: 'PAID-GD-2026-7777' },
+  });
+  assert.ok(winContent.subject.includes('GD-2026-7777'));
+  assert.ok(winContent.subject.includes('Payment Done (Paid)'));
+  assert.ok(winContent.subject.includes('WON 1 SPIN PRIZE'));
+  assert.ok(winContent.attachments.some((att) => att.cid === BRAND_LOGO_CID));
+  assert.ok(winContent.html.includes(`cid:${BRAND_LOGO_CID}`));
+  assert.ok(winContent.html.includes('Payment Done (Paid)'));
+  assert.ok(winContent.html.includes('What to Do Next'));
+  assert.ok(winContent.html.includes('href="tel:+9779841001122"'));
+  assert.ok(winContent.html.includes('Sita Gurung'));
+  assert.ok(winContent.html.includes('gamer@example.com'));
+  assert.ok(winContent.html.includes('+977 9841001122'));
+  assert.ok(winContent.html.includes('Pokhara, Kaski'));
+  assert.ok(winContent.html.includes('YES — Customer WON 1 Spin Prize(s)'));
+  assert.ok(winContent.html.includes('GD-PRIZE-4411'));
+  assert.ok(winContent.html.includes('Hollow Knight'));
+  assert.ok(winContent.html.includes('&lt;script&gt;alert(1)&lt;/script&gt;'));
+  assert.equal(winContent.html.includes('<script>alert(1)</script>'), false);
+  assert.equal(winContent.html.includes('ID: prod-1'), false);
+
+  const noPrizeOrder = {
+    orderNumber: 'GD-2026-7778',
+    deliveryZone: 'inside-valley',
+    email: 'plain@example.com',
+    phone: '9800000000',
+    address: { recipientName: 'Ram Thapa', street: 'Patan', city: 'Lalitpur', district: 'Lalitpur' },
+    items: [{ key: 'm1', name: 'Mousepad', quantity: 1, price: 1500 }],
+    freeGames: [],
+    spinPrizes: [],
+    pricing: { subtotal: 1500, discount: 0, deliveryFee: 100, total: 1600, advanceRequired: 0 },
+  };
+  const noPrizeContent = buildOrderNotificationContent(noPrizeOrder);
+  assert.ok(noPrizeContent.subject.includes('No Prize Won'));
+  assert.ok(noPrizeContent.html.includes('NO — Customer has NOT won any Spin &amp; Win prize'));
+  assert.ok(noPrizeContent.html.includes('NO — No Free Digital Games claimed on this order'));
+});
+
+test('sendOrderNotificationEmail skips when SMTP unconfigured, sends via injected transporter, and handles failures safely', async () => {
+  const sampleOrder = {
+    orderNumber: 'GD-2026-8801',
+    email: 'customer@example.com',
+    phone: '9801112233',
+    address: { recipientName: 'Aarav', street: 'Jhamsikhel', city: 'Lalitpur', district: 'Lalitpur' },
+    items: [{ key: 'i1', name: 'Keycaps', quantity: 1, price: 2200 }],
+    pricing: { subtotal: 2200, discount: 0, deliveryFee: 100, total: 2300, advanceRequired: 0 },
+  };
+
+  // 1. Skips cleanly when SMTP unconfigured
+  const skipped = await sendOrderNotificationEmail(sampleOrder, {
+    smtpConfig: {
+      host: '',
+      port: 587,
+      secure: false,
+      user: '',
+      pass: '',
+      ownerEmails: [],
+      fromName: 'GAME DEALS',
+      fromEmail: 'no-reply@gamedeals.com.np',
+    },
+  });
+  assert.equal(skipped.status, 'skipped');
+  assert.equal(skipped.reason, 'SMTP_NOT_CONFIGURED');
+
+  // 2. Dispatches full HTML + CID logo email via mock Nodemailer transporter
+  const sentPayloads = [];
+  const mockTransporter = {
+    sendMail: async (payload) => {
+      sentPayloads.push(payload);
+      return { messageId: '<msg-test-123@gamedeals.com.np>' };
+    },
+  };
+  const sent = await sendOrderNotificationEmail(sampleOrder, {
+    smtpConfig: {
+      host: 'smtp.example.com',
+      port: 587,
+      secure: false,
+      user: 'store@example.com',
+      pass: 'app-pass',
+      ownerEmails: ['owner@gamedeals.com.np'],
+      fromName: 'GAME DEALS Nepal',
+      fromEmail: 'store@example.com',
+      storeBaseUrl: 'http://localhost:5173',
+    },
+    transporter: mockTransporter,
+  });
+  assert.equal(sent.status, 'sent');
+  assert.equal(sent.recipient, 'owner@gamedeals.com.np');
+  assert.equal(sent.messageId, '<msg-test-123@gamedeals.com.np>');
+  assert.equal(sentPayloads.length, 1);
+  assert.equal(sentPayloads[0].to, 'owner@gamedeals.com.np');
+  assert.equal(sentPayloads[0].replyTo, 'customer@example.com');
+  assert.ok(sentPayloads[0].attachments.some((a) => a.cid === BRAND_LOGO_CID));
+
+  // 3. Failing transporter never throws
+  const failed = await sendOrderNotificationEmail(sampleOrder, {
+    smtpConfig: {
+      host: 'smtp.example.com',
+      port: 587,
+      secure: false,
+      user: 'store@example.com',
+      pass: 'bad-pass',
+      ownerEmails: ['owner@gamedeals.com.np'],
+      fromName: 'GAME DEALS Nepal',
+      fromEmail: 'store@example.com',
+    },
+    transporter: {
+      sendMail: async () => {
+        throw new Error('Invalid login 535');
+      },
+    },
+  });
+  assert.equal(failed.status, 'failed');
+  assert.match(failed.error, /Invalid login 535/);
+
+  // 4. Safe diagnostics never expose SMTP password
+  const summary = getSmtpStatusSummary({
+    host: 'smtp.gmail.com',
+    port: 587,
+    secure: false,
+    user: 'owner@gmail.com',
+    pass: 'super-secret-password',
+    ownerEmails: ['owner@gmail.com'],
+    fromEmail: 'owner@gmail.com',
+  });
+  assert.equal(summary.configured, true);
+  assert.equal(JSON.stringify(summary).includes('super-secret-password'), false);
+});
+
+test('Admin email status/test endpoints & post-order spin-prize sync enforce security tokens cleanly', async () => {
+  const prevReadyState = mongoose.connection.readyState;
+  const origUserFindOne = UserModel.findOne;
+  const origOrderFindOne = OrderModel.findOne;
+
+  try {
+    mongoose.connection.readyState = 1;
+    UserModel.findOne = async () => ({
+      toJSON: () => ({
+        id: 'usr-admin-mail',
+        email: 'admin@gamedeals.com.np',
+        role: 'admin',
+        name: 'Admin',
+      }),
+    });
+
+    const fakeOrderDoc = {
+      orderNumber: 'GD-2026-5555',
+      email: 'cust@example.com',
+      phone: '9801234567',
+      deliveryZone: 'inside-valley',
+      address: { recipientName: 'Ramesh', street: 'Thamel', city: 'Kathmandu', district: 'Kathmandu' },
+      items: [{ key: 'i1', name: 'Keyboard', quantity: 1, price: 6500 }],
+      spinPrizes: [],
+      freeGames: [],
+      pricing: { subtotal: 6500, discount: 0, deliveryFee: 100, total: 6600, advanceRequired: 0 },
+      async save() {
+        return this;
+      },
+      toJSON() {
+        return {
+          orderNumber: this.orderNumber,
+          email: this.email,
+          phone: this.phone,
+          deliveryZone: this.deliveryZone,
+          address: this.address,
+          items: this.items,
+          spinPrizes: this.spinPrizes,
+          freeGames: this.freeGames,
+          pricing: this.pricing,
+          emailNotification: this.emailNotification,
+        };
+      },
+    };
+    OrderModel.findOne = async ({ orderNumber }) =>
+      orderNumber === fakeOrderDoc.orderNumber ? fakeOrderDoc : null;
+
+    const adminToken = jwt.sign(
+      { id: 'usr-admin-mail', email: 'admin@gamedeals.com.np', role: 'admin', name: 'Admin' },
+      env.jwtSecret,
+      { expiresIn: '1h' }
+    );
+    const validSyncToken = jwt.sign(
+      { purpose: 'order-spin-prize-sync', orderNumber: 'GD-2026-5555' },
+      env.jwtSecret,
+      { expiresIn: '1h' }
+    );
+
+    await withServer(async (baseUrl) => {
+      // 1. Simulate unconfigured SMTP -> status reports configured=false and /email/test returns 400
+      setMailerTestOverride({
+        smtpConfig: { host: '', user: '', pass: '', ownerEmails: [] },
+      });
+
+      const statusRes = await fetch(`${baseUrl}/api/admin/email/status`, {
+        headers: { Authorization: `Bearer ${adminToken}` },
+      });
+      assert.equal(statusRes.status, 200);
+      const statusData = await statusRes.json();
+      assert.equal(statusData.emailConfig.configured, false);
+
+      const testRes = await fetch(`${baseUrl}/api/admin/email/test`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${adminToken}`,
+        },
+        body: JSON.stringify({}),
+      });
+      assert.equal(testRes.status, 400);
+
+      // 2. Simulate configured SMTP with offline mock transporter -> /email/test and spin-prize sync send cleanly
+      const sentInIntegration = [];
+      setMailerTestOverride({
+        smtpConfig: {
+          host: 'smtp.example.com',
+          port: 587,
+          secure: false,
+          user: 'store@example.com',
+          pass: 'app-pass',
+          ownerEmails: ['owner@gamedeals.com.np'],
+          fromName: 'GAME DEALS Nepal',
+          fromEmail: 'store@example.com',
+        },
+        transporter: {
+          verify: async () => true,
+          sendMail: async (payload) => {
+            sentInIntegration.push(payload);
+            return { messageId: '<integration-mock@gamedeals.com.np>' };
+          },
+        },
+      });
+
+      const okTestRes = await fetch(`${baseUrl}/api/admin/email/test`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${adminToken}`,
+        },
+        body: JSON.stringify({}),
+      });
+      assert.equal(okTestRes.status, 200);
+      assert.equal(sentInIntegration.length, 1);
+
+      // Post-order spin-prize sync rejects invalid token and accepts valid scoped token
+      const badTokenRes = await fetch(`${baseUrl}/api/orders/GD-2026-5555/spin-prizes`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ syncToken: 'bad-token', prize: { title: 'Mouse' } }),
+      });
+      assert.equal(badTokenRes.status, 401);
+
+      const goodSyncRes = await fetch(`${baseUrl}/api/orders/GD-2026-5555/spin-prizes`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          syncToken: validSyncToken,
+          prize: {
+            id: 'sp-post-1',
+            title: 'Esports Grip Tape',
+            valueNpr: 600,
+            claimCode: 'GD-PRIZE-2211',
+          },
+        }),
+      });
+      assert.equal(goodSyncRes.status, 200);
+      const syncData = await goodSyncRes.json();
+      assert.equal(syncData.order.spinPrizes.length, 1);
+      assert.equal(syncData.order.spinPrizes[0].claimCode, 'GD-PRIZE-2211');
+      assert.equal(sentInIntegration.length, 2);
+      assert.ok(sentInIntegration[1].html.includes('Esports Grip Tape'));
+    });
+  } finally {
+    setMailerTestOverride(null);
+    UserModel.findOne = origUserFindOne;
+    OrderModel.findOne = origOrderFindOne;
+    mongoose.connection.readyState = prevReadyState;
   }
 });

@@ -42,7 +42,9 @@ export function AccountOrdersPage() {
             <span className="mx-2">/</span>
             <span className="text-text">Orders</span>
           </nav>
-          <h1 className="font-heading text-3xl font-bold text-text">Order History</h1>
+          <h1 data-scroll-heading className="font-heading text-3xl font-bold text-text">
+            Order History
+          </h1>
           <p className="text-sm text-text-muted">
             Frontend mock orders stored in your browser localStorage.
           </p>

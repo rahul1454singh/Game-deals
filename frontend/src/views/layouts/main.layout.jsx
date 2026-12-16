@@ -5,8 +5,13 @@
  * @usedBy AppRoutes.
  */
 
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 import { Outlet, useLocation } from 'react-router-dom';
+import {
+  getLenisInstance,
+  useScrollMotion,
+  useSmoothScroll,
+} from '../../controllers/use-scroll-motion.controller.js';
 import { CartDrawer } from '../components/cart/cart-drawer.view.jsx';
 import { AdminSessionGuard } from '../components/admin/admin-session-guard.view.jsx';
 import { ScrollProgress } from '../components/common/scroll-progress.view.jsx';
@@ -27,15 +32,24 @@ import { SpinBoardModal } from '../components/promo/spin-board-modal.view.jsx';
  */
 export function MainLayout() {
   const { pathname, hash } = useLocation();
+  const shellRef = useRef(null);
+
+  useSmoothScroll();
+  useScrollMotion(shellRef, { routeKey: pathname });
 
   useEffect(() => {
     if (!hash) {
-      window.scrollTo({ top: 0, behavior: 'auto' });
+      const lenis = getLenisInstance();
+      if (lenis) {
+        lenis.scrollTo(0, { immediate: true });
+      } else {
+        window.scrollTo({ top: 0, behavior: 'auto' });
+      }
     }
   }, [pathname, hash]);
 
   return (
-    <div className="relative z-0 flex min-h-screen flex-col bg-bg text-text">
+    <div ref={shellRef} className="relative z-0 flex min-h-screen flex-col bg-bg text-text">
       <AdminSessionGuard />
       <ScrollProgress />
 

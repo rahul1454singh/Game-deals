@@ -27,7 +27,9 @@ export function ProductCarousel({ title, subtitle = '', products = [] }) {
   return (
     <section className="space-y-5">
       <div>
-        <h2 className="font-heading text-2xl font-bold text-text">{title}</h2>
+        <h2 data-scroll-heading className="font-heading text-2xl font-bold text-text">
+          {title}
+        </h2>
         {subtitle && <p className="mt-1 text-sm text-text-muted">{subtitle}</p>}
       </div>
 
@@ -46,7 +48,11 @@ export function ProductCarousel({ title, subtitle = '', products = [] }) {
           className="dt-thin-scroll flex snap-x snap-proximity gap-4 overflow-x-auto scroll-smooth px-0 py-1 touch-pan-x md:px-2"
         >
           {products.map((item) => (
-            <div key={item.id} className="w-[220px] shrink-0 snap-start sm:w-[235px]">
+            <div
+              key={item.id}
+              data-scroll-card
+              className="w-[220px] shrink-0 snap-start sm:w-[235px]"
+            >
               <ProductCard product={item} />
             </div>
           ))}

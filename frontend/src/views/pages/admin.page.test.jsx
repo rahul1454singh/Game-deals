@@ -725,4 +725,112 @@ describe('Admin Panel, Direct /admin Auth & Cookie Tours UI', () => {
       rectSpy.mockRestore();
     }
   });
+
+  it('shows SMTP Owner Email Notification status + test button in Overview and explicit prize win status + resend in Orders', async () => {
+    vi.spyOn(apiService, 'fetchBackendHealth').mockResolvedValue({
+      ok: true,
+      dbConnected: true,
+    });
+    vi.spyOn(adminService, 'fetchAdminBootstrap').mockResolvedValue({
+      stats: {
+        totalRevenue: 6500,
+        totalOrders: 1,
+        pendingOrders: 1,
+        uniqueCustomers: 1,
+        inStockProducts: 10,
+        outOfStockProducts: 0,
+        totalBrands: 4,
+        totalFreeGames: 6,
+      },
+      products: [],
+      brands: [],
+      categories: [],
+      tiers: [],
+      games: [],
+      orders: [
+        {
+          orderNumber: 'GD-2026-3001',
+          createdAt: '2026-12-16T05:00:00Z',
+          status: 'Confirmed (Payment Done)',
+          deliveryZone: 'inside-valley',
+          email: 'player@example.com',
+          phone: '9801112233',
+          address: {
+            recipientName: 'Suman KC',
+            street: 'New Road',
+            city: 'Kathmandu',
+            district: 'Kathmandu',
+          },
+          paymentMethod: 'Cash on Delivery',
+          payment: { status: 'paid' },
+          items: [{ key: 'k1', name: 'AK820', variantLabel: 'Black', quantity: 1, price: 6500 }],
+          freeGames: [],
+          spinPrizes: [],
+          pricing: { subtotal: 6500, discount: 0, deliveryFee: 100, total: 6600 },
+          emailNotification: { status: 'sent', recipient: 'owner@gamedeals.com.np' },
+        },
+      ],
+      customers: [],
+      emailConfig: {
+        configured: true,
+        host: 'smtp.gmail.com',
+        port: 587,
+        secure: false,
+        service: '',
+        fromEmail: 'owner@gamedeals.com.np',
+        ownerEmails: ['owner@gamedeals.com.np'],
+        logoAvailable: true,
+        missingFields: [],
+      },
+    });
+    const sendTestSpy = vi.spyOn(adminService, 'sendAdminTestEmail').mockResolvedValue({
+      ok: true,
+      result: { status: 'sent', recipient: 'owner@gamedeals.com.np' },
+    });
+    const resendSpy = vi.spyOn(adminService, 'resendAdminOrderEmail').mockResolvedValue({
+      ok: true,
+      emailResult: { status: 'sent', recipient: 'owner@gamedeals.com.np' },
+    });
+
+    // Skip auto tour so Overview is immediately interactive
+    document.cookie = `${COOKIE_KEYS.ADMIN_TOUR_DONE}=1; path=/`;
+
+    act(() => {
+      useAuthController.setState({
+        user: {
+          id: 'usr-admin',
+          name: 'Admin',
+          email: 'admin@gamedeals.com.np',
+          role: 'admin',
+          provider: 'email',
+        },
+      });
+    });
+
+    render(
+      <MemoryRouter initialEntries={['/admin']}>
+        <Routes>
+          <Route path="/admin" element={<AdminPage />} />
+        </Routes>
+      </MemoryRouter>
+    );
+
+    expect(await screen.findByText(/Owner Order Email Alerts/i)).toBeInTheDocument();
+    expect(screen.getByText(/Alerts Active & Ready/i)).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: /Send Sample Order Email/i }));
+    await waitFor(() => {
+      expect(sendTestSpy).toHaveBeenCalledTimes(1);
+    });
+
+    fireEvent.click(screen.getByRole('button', { name: /Orders & Customers/i }));
+    expect(await screen.findByText(/NO — Customer Did Not Win a Spin Prize/i)).toBeInTheDocument();
+    expect(screen.getByText(/Order Email Sent/i)).toBeInTheDocument();
+    expect(screen.getAllByText(/Payment Done/i).length).toBeGreaterThanOrEqual(1);
+
+    fireEvent.click(screen.getByRole('button', { name: /Resend Order Email/i }));
+    await waitFor(() => {
+      expect(resendSpy).toHaveBeenCalledWith('GD-2026-3001');
+    });
+  });
 });

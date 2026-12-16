@@ -15,12 +15,25 @@
 
 @layer base {
   html {
-    scroll-behavior: smooth;
+    scroll-padding-top: 96px;
     font-family: var(--font-body);
     background-color: var(--color-bg);
     color: var(--color-text);
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
+  }
+
+  html.lenis,
+  html.lenis body {
+    height: auto;
+  }
+
+  .lenis.lenis-smooth {
+    scroll-behavior: auto !important;
+  }
+
+  .lenis.lenis-smooth [data-lenis-prevent] {
+    overscroll-behavior: contain;
   }
 
   body {
@@ -113,16 +126,45 @@
     border-radius: var(--radius-card);
   }
 
+  /* Pointer-tracked spotlight aura inspired by ultra-smooth hardware showcases */
+  .dt-spotlight-surface {
+    position: relative;
+    overflow: hidden;
+  }
+
+  .dt-spotlight-surface::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    opacity: 0;
+    background: radial-gradient(
+      420px circle at var(--mx, 50%) var(--my, 50%),
+      rgba(124, 92, 255, 0.14),
+      rgba(34, 211, 238, 0.05) 38%,
+      transparent 68%
+    );
+    transition: opacity 320ms var(--ease-smooth);
+    z-index: 1;
+  }
+
   @media (hover: hover) and (pointer: fine) {
+    .dt-spotlight-surface:hover::before {
+      opacity: 1;
+    }
+
     .dt-card-interactive {
-      transition: transform var(--transition-base);
+      transition:
+        transform 320ms var(--ease-smooth),
+        border-color 260ms var(--ease-smooth),
+        box-shadow 320ms var(--ease-smooth);
     }
 
     .dt-card-interactive:hover {
-      transform: translateY(-2px);
+      transform: translateY(-3px);
       border-color: rgba(124, 92, 255, 0.45);
       box-shadow:
-        0 12px 40px -12px var(--primary-glow),
+        0 14px 42px -12px var(--primary-glow),
         0 0 0 1px rgba(124, 92, 255, 0.35);
     }
   }

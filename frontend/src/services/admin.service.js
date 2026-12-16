@@ -232,3 +232,22 @@ export function updateAdminOrderStatus(orderNumber, payload) {
 export function fetchAdminCustomers() {
   return apiRequest('/api/admin/customers');
 }
+
+/* SMTP Owner Email Notifications */
+export function fetchAdminEmailStatus() {
+  return apiRequest('/api/admin/email/status');
+}
+
+export function sendAdminTestEmail(toEmail = '') {
+  return apiRequest('/api/admin/email/test', {
+    method: 'POST',
+    body: toEmail ? { toEmail } : {},
+  });
+}
+
+export function resendAdminOrderEmail(orderNumber, toEmail = '') {
+  return apiRequest(`/api/admin/orders/${encodeURIComponent(orderNumber)}/resend-email`, {
+    method: 'POST',
+    body: toEmail ? { toEmail } : {},
+  });
+}

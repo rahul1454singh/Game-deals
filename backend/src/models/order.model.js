@@ -60,6 +60,17 @@ const orderSchema = new mongoose.Schema(
       total: { type: Number, required: true, default: 0 },
       advanceRequired: { type: Number, default: 0 },
     },
+    emailNotification: {
+      status: {
+        type: String,
+        enum: ['pending', 'sent', 'skipped', 'failed'],
+        default: 'pending',
+      },
+      recipient: { type: String, default: '' },
+      messageId: { type: String, default: null },
+      sentAt: { type: String, default: null },
+      error: { type: String, default: '' },
+    },
   },
   {
     timestamps: true,

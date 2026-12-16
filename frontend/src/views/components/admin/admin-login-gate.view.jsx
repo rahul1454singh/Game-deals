@@ -94,8 +94,12 @@ export function AdminLoginGate() {
 
   return (
     <div className="dt-container py-12 md:py-20">
-      <div className="dt-card mx-auto max-w-md space-y-6 border-primary/40 bg-surface p-7 shadow-xl sm:p-8">
-        <div className="flex items-center justify-between gap-3 border-b border-border pb-4">
+      <div
+        data-scroll-band
+        data-spotlight
+        className="dt-card dt-spotlight-surface mx-auto max-w-md space-y-6 border-primary/40 bg-surface p-7 shadow-xl sm:p-8"
+      >
+        <div className="relative z-10 flex items-center justify-between gap-3 border-b border-border pb-4">
           <GameDealsLogo variant="full" size="sm" />
           <Badge tone="accent">
             <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />
@@ -103,8 +107,10 @@ export function AdminLoginGate() {
           </Badge>
         </div>
 
-        <div className="space-y-1.5">
-          <h1 className="font-heading text-2xl font-bold text-text">Admin Sign In</h1>
+        <div className="relative z-10 space-y-1.5">
+          <h1 data-scroll-heading className="font-heading text-2xl font-bold text-text">
+            Admin Sign In
+          </h1>
           <p className="text-xs leading-relaxed text-text-muted">
             Restricted store management portal for Brands, Products, Stock, Free Games, and Orders.
           </p>

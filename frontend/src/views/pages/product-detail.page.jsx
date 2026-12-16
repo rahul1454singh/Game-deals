@@ -106,8 +106,8 @@ export function ProductDetailPage() {
 
       {/* Features & Details + Highlight */}
       <section className="grid gap-8 lg:grid-cols-12">
-        <div className="space-y-4 lg:col-span-7">
-          <h2 className="font-heading text-2xl font-bold text-text">
+        <div data-scroll-card className="space-y-4 lg:col-span-7">
+          <h2 data-scroll-heading className="font-heading text-2xl font-bold text-text">
             {product.name} | Features & Details
           </h2>
           <p className="text-base leading-relaxed text-text-muted">{product.description}</p>
@@ -127,8 +127,11 @@ export function ProductDetailPage() {
           </div>
         </div>
 
-        <div className="space-y-4 lg:col-span-5">
-          <div className="dt-card relative overflow-hidden border-primary/35 p-6">
+        <div data-scroll-card className="space-y-4 lg:col-span-5">
+          <div
+            data-spotlight
+            className="dt-card dt-spotlight-surface relative overflow-hidden border-primary/35 p-6"
+          >
             <div
               aria-hidden="true"
               className="pointer-events-none absolute -right-10 -top-10 h-32 w-32 rounded-full bg-signal/20 blur-2xl"
@@ -169,8 +172,10 @@ export function ProductDetailPage() {
       </section>
 
       {/* Specifications Table */}
-      <section className="space-y-4">
-        <h2 className="font-heading text-2xl font-bold text-text">Technical Specifications</h2>
+      <section data-scroll-card className="space-y-4">
+        <h2 data-scroll-heading className="font-heading text-2xl font-bold text-text">
+          Technical Specifications
+        </h2>
         <SpecsTable specs={product.specifications || product.specs} />
       </section>
 
@@ -188,8 +193,10 @@ export function ProductDetailPage() {
       />
 
       {/* Customer Reviews */}
-      <section className="space-y-5">
-        <h2 className="font-heading text-2xl font-bold text-text">Customer reviews</h2>
+      <section data-scroll-card className="space-y-5">
+        <h2 data-scroll-heading className="font-heading text-2xl font-bold text-text">
+          Customer reviews
+        </h2>
         <ReviewList reviews={reviews} summary={reviewSummary} />
       </section>
     </div>

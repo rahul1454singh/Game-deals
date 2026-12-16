@@ -14,18 +14,23 @@ import {
   Package,
   Phone,
   Search,
+  Send,
   Trophy,
   User,
   Users,
 } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { useToastController } from '../../../controllers/toast.controller.js';
-import { updateAdminOrderStatus } from '../../../services/admin.service.js';
+import {
+  resendAdminOrderEmail,
+  updateAdminOrderStatus,
+} from '../../../services/admin.service.js';
 import { formatPrice } from '../../../utils/format-price.util.js';
 import { Badge } from '../common/badge.view.jsx';
 import { Button } from '../common/button.view.jsx';
 
 const ORDER_STATUS_OPTIONS = [
+  'Confirmed (Payment Done)',
   'Confirmed (Preparing Dispatch)',
   'Pending 10% Advance Verification',
   'Processing',
@@ -35,13 +40,22 @@ const ORDER_STATUS_OPTIONS = [
 ];
 
 const PAYMENT_STATUS_OPTIONS = [
-  'cod_due',
-  'setup_pending',
-  'advance_pending',
-  'paid',
-  'failed',
-  'refunded',
+  { value: 'paid', label: 'Payment Done (Paid)' },
+  { value: 'cod_due', label: 'Cash on Delivery (Pay Later)' },
+  { value: 'advance_pending', label: '10% Advance Needed' },
+  { value: 'setup_pending', label: 'Confirm With Customer' },
+  { value: 'failed', label: 'Payment Failed' },
+  { value: 'refunded', label: 'Refunded' },
 ];
+
+const PAYMENT_STATUS_BADGES = {
+  paid: { label: 'Payment Done', tone: 'success' },
+  cod_due: { label: 'Cash on Delivery', tone: 'primary' },
+  advance_pending: { label: '10% Advance Needed', tone: 'warning' },
+  setup_pending: { label: 'Needs Confirmation', tone: 'warning' },
+  failed: { label: 'Payment Failed', tone: 'danger' },
+  refunded: { label: 'Refunded', tone: 'neutral' },
+};
 
 /**
  * Extracts all won Spin & Win Game prizes associated with an order (both explicit `spinPrizes` and free-gift items).
@@ -86,6 +100,7 @@ export function AdminOrdersTab({ orders = [], customers = [], onRefresh }) {
   const [selectedCustomerEmail, setSelectedCustomerEmail] = useState('');
   const [selectedOrderNumber, setSelectedOrderNumber] = useState(orders[0]?.orderNumber || '');
   const [savingOrder, setSavingOrder] = useState(false);
+  const [resendingEmail, setResendingEmail] = useState(false);
   const showToast = useToastController((s) => s.showToast);
 
   const filteredOrders = useMemo(() => {
@@ -128,6 +143,22 @@ export function AdminOrdersTab({ orders = [], customers = [], onRefresh }) {
       showToast({ message: err.message || 'Could not update order.', type: 'error' });
     } finally {
       setSavingOrder(false);
+    }
+  };
+
+  const handleResendOrderEmail = async (orderNumber) => {
+    setResendingEmail(true);
+    try {
+      const res = await resendAdminOrderEmail(orderNumber);
+      showToast({
+        message: `Order ${orderNumber} emailed to ${res?.emailResult?.recipient || 'owner'}!`,
+        type: 'success',
+      });
+      await onRefresh();
+    } catch (err) {
+      showToast({ message: err?.message || 'Could not send order email.', type: 'error' });
+    } finally {
+      setResendingEmail(false);
     }
   };
 
@@ -205,7 +236,12 @@ export function AdminOrdersTab({ orders = [], customers = [], onRefresh }) {
       {viewMode === 'customers' ? (
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {customers.map((customer) => (
-            <article key={customer.key} className="dt-card flex flex-col justify-between gap-4 p-4">
+            <article
+              key={customer.key}
+              data-scroll-card
+              data-spotlight
+              className="dt-card dt-card-interactive dt-spotlight-surface flex flex-col justify-between gap-4 p-4"
+            >
               <div className="space-y-2">
                 <div className="flex items-start justify-between gap-2">
                   <div className="flex min-w-0 items-center gap-2.5">
@@ -267,32 +303,40 @@ export function AdminOrdersTab({ orders = [], customers = [], onRefresh }) {
                 const isSelected = activeOrder?.orderNumber === order.orderNumber;
                 const spinWonCount = extractOrderSpinPrizes(order).length;
                 const freeGamesCount = Array.isArray(order.freeGames) ? order.freeGames.length : 0;
+                const paymentMeta =
+                  PAYMENT_STATUS_BADGES[order.payment?.status] || PAYMENT_STATUS_BADGES.cod_due;
                 return (
                   <button
                     key={order.orderNumber}
                     type="button"
+                    data-scroll-card
+                    data-spotlight
                     onClick={() => setSelectedOrderNumber(order.orderNumber)}
-                    className={`dt-card w-full space-y-2 p-4 text-left transition-colors ${
+                    className={`dt-card dt-spotlight-surface w-full space-y-2 p-4 text-left transition-all duration-200 ${
                       isSelected
                         ? 'border-primary bg-primary/10 shadow-sm'
-                        : 'hover:border-primary/40'
+                        : 'hover:border-primary/40 hover:-translate-y-0.5'
                     }`}
                   >
-                    <div className="flex items-center justify-between gap-2">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
                       <span className="font-mono text-sm font-bold text-signal-text">
                         {order.orderNumber}
                       </span>
-                      <Badge
-                        tone={
-                          order.status?.includes('Delivered')
-                            ? 'success'
-                            : order.status?.includes('Cancelled')
-                              ? 'danger'
-                              : 'primary'
-                        }
-                      >
-                        {order.status}
-                      </Badge>
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <Badge tone={paymentMeta.tone}>{paymentMeta.label}</Badge>
+                        <Badge
+                          tone={
+                            order.status?.includes('Delivered') ||
+                            order.status?.includes('Payment Done')
+                              ? 'success'
+                              : order.status?.includes('Cancelled')
+                                ? 'danger'
+                                : 'primary'
+                          }
+                        >
+                          {order.status}
+                        </Badge>
+                      </div>
                     </div>
                     <div className="flex items-center justify-between text-xs">
                       <span className="font-semibold text-text">
@@ -329,8 +373,11 @@ export function AdminOrdersTab({ orders = [], customers = [], onRefresh }) {
 
           <div className="lg:col-span-7">
             {activeOrder ? (
-              <div className="dt-card space-y-5 p-5">
-                <div className="flex flex-wrap items-start justify-between gap-3 border-b border-border pb-4">
+              <div
+                data-spotlight
+                className="dt-card dt-spotlight-surface space-y-5 p-5"
+              >
+                <div className="relative z-10 flex flex-wrap items-start justify-between gap-3 border-b border-border pb-4">
                   <div>
                     <p className="font-mono text-lg font-bold text-signal-text">
                       {activeOrder.orderNumber}
@@ -341,6 +388,31 @@ export function AdminOrdersTab({ orders = [], customers = [], onRefresh }) {
                   </div>
 
                   <div className="flex flex-wrap items-center gap-2">
+                    <Badge
+                      tone={
+                        activeOrder.emailNotification?.status === 'sent'
+                          ? 'success'
+                          : activeOrder.emailNotification?.status === 'failed'
+                            ? 'danger'
+                            : 'warning'
+                      }
+                    >
+                      <Mail className="h-3 w-3" aria-hidden="true" />
+                      {activeOrder.emailNotification?.status === 'sent'
+                        ? 'Order Email Sent'
+                        : activeOrder.emailNotification?.status === 'failed'
+                          ? 'Email Failed'
+                          : 'Email Pending'}
+                    </Badge>
+                    <Button
+                      size="sm"
+                      variant="secondary"
+                      isLoading={resendingEmail}
+                      onClick={() => handleResendOrderEmail(activeOrder.orderNumber)}
+                    >
+                      <Send className="h-3.5 w-3.5" aria-hidden="true" />
+                      Resend Order Email
+                    </Button>
                     <select
                       aria-label="Update order status"
                       disabled={savingOrder}
@@ -375,11 +447,21 @@ export function AdminOrdersTab({ orders = [], customers = [], onRefresh }) {
                     </p>
                     <p className="flex items-center gap-1.5 text-text-muted">
                       <Mail className="h-3.5 w-3.5" aria-hidden="true" />
-                      {activeOrder.email}
+                      <a
+                        href={`mailto:${activeOrder.email}`}
+                        className="underline decoration-border underline-offset-2 hover:text-text"
+                      >
+                        {activeOrder.email}
+                      </a>
                     </p>
                     <p className="flex items-center gap-1.5 font-mono text-text-muted">
                       <Phone className="h-3.5 w-3.5" aria-hidden="true" />
-                      +977 {activeOrder.phone}
+                      <a
+                        href={`tel:+977${String(activeOrder.phone || '').replace(/[^\d]/g, '')}`}
+                        className="font-semibold text-text hover:underline"
+                      >
+                        +977 {activeOrder.phone}
+                      </a>
                     </p>
                   </div>
 
@@ -391,7 +473,11 @@ export function AdminOrdersTab({ orders = [], customers = [], onRefresh }) {
                       <MapPin className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                       <span>
                         {activeOrder.address?.street}, {activeOrder.address?.city},{' '}
-                        {activeOrder.address?.district} ({activeOrder.deliveryZone})
+                        {activeOrder.address?.district} (
+                        {activeOrder.deliveryZone === 'outside-valley'
+                          ? 'Outside Valley'
+                          : 'Inside Valley'}
+                        )
                       </span>
                     </p>
                     {activeOrder.address?.notes && (
@@ -401,6 +487,52 @@ export function AdminOrdersTab({ orders = [], customers = [], onRefresh }) {
                     )}
                   </div>
                 </div>
+
+                {/* Prize Win Verdict Banner */}
+                {(() => {
+                  const wonPrizesList = extractOrderSpinPrizes(activeOrder);
+                  const freeGamesList = Array.isArray(activeOrder.freeGames)
+                    ? activeOrder.freeGames
+                    : [];
+                  const wonAnySpin = wonPrizesList.length > 0;
+                  return (
+                    <div
+                      className={`rounded-card border p-3.5 text-xs ${
+                        wonAnySpin
+                          ? 'border-accent/50 bg-accent/10'
+                          : 'border-border bg-surface-2/40'
+                      }`}
+                    >
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <span className="inline-flex items-center gap-1.5 font-bold uppercase tracking-wider text-text">
+                          <Trophy
+                            className={`h-4 w-4 ${wonAnySpin ? 'text-accent-text' : 'text-text-muted'}`}
+                            aria-hidden="true"
+                          />
+                          {wonAnySpin
+                            ? `YES — Customer Won ${wonPrizesList.length} Spin Prize${wonPrizesList.length > 1 ? 's' : ''}`
+                            : 'NO — Customer Did Not Win a Spin Prize'}
+                        </span>
+                        <Badge tone={freeGamesList.length > 0 ? 'success' : 'neutral'}>
+                          {freeGamesList.length > 0
+                            ? `${freeGamesList.length} Free Game${freeGamesList.length > 1 ? 's' : ''} Claimed`
+                            : '0 Free Games'}
+                        </Badge>
+                      </div>
+                      {activeOrder.emailNotification?.recipient && (
+                        <p className="mt-1.5 text-[11px] text-text-muted">
+                          Owner notification target:{' '}
+                          <span className="font-mono text-text">
+                            {activeOrder.emailNotification.recipient}
+                          </span>
+                          {activeOrder.emailNotification?.sentAt
+                            ? ` · Sent ${new Date(activeOrder.emailNotification.sentAt).toLocaleString()}`
+                            : ''}
+                        </p>
+                      )}
+                    </div>
+                  );
+                })()}
 
                 {/* Ordered Products, Spin Game Won Items & Free Games */}
                 <div className="space-y-3">
@@ -473,19 +605,32 @@ export function AdminOrdersTab({ orders = [], customers = [], onRefresh }) {
                 {/* Payment Setup & Totals */}
                 <div className="space-y-3 border-t border-border pt-4 text-xs">
                   <div className="flex flex-wrap items-center justify-between gap-2 rounded-control border border-border bg-surface-2/50 p-3">
-                    <div className="space-y-0.5">
-                      <p className="inline-flex items-center gap-1.5 font-semibold text-text">
-                        <CreditCard className="h-4 w-4 text-primary-text" aria-hidden="true" />
-                        Payment: {activeOrder.paymentMethod}
-                      </p>
+                    <div className="space-y-1">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <p className="inline-flex items-center gap-1.5 font-semibold text-text">
+                          <CreditCard className="h-4 w-4 text-primary-text" aria-hidden="true" />
+                          Paid via: {activeOrder.paymentMethod}
+                        </p>
+                        <Badge
+                          tone={
+                            (PAYMENT_STATUS_BADGES[activeOrder.payment?.status] || PAYMENT_STATUS_BADGES.cod_due)
+                              .tone
+                          }
+                        >
+                          {(
+                            PAYMENT_STATUS_BADGES[activeOrder.payment?.status] ||
+                            PAYMENT_STATUS_BADGES.cod_due
+                          ).label}
+                        </Badge>
+                      </div>
                       <p className="text-[11px] text-text-muted">
-                        {activeOrder.payment?.note || 'Payment setup ready.'}
+                        {activeOrder.payment?.note || 'Payment confirmed on checkout.'}
                       </p>
                     </div>
                     <select
                       aria-label="Update payment status"
                       disabled={savingOrder}
-                      value={activeOrder.payment?.status || 'cod_due'}
+                      value={activeOrder.payment?.status || 'paid'}
                       onChange={(e) =>
                         handleStatusUpdate(
                           activeOrder.orderNumber,
@@ -493,11 +638,11 @@ export function AdminOrdersTab({ orders = [], customers = [], onRefresh }) {
                           e.target.value
                         )
                       }
-                      className="min-h-[34px] rounded-control border border-border bg-surface px-2.5 font-mono text-xs text-text"
+                      className="min-h-[34px] rounded-control border border-border bg-surface px-2.5 text-xs font-semibold text-text"
                     >
-                      {PAYMENT_STATUS_OPTIONS.map((pStatus) => (
-                        <option key={pStatus} value={pStatus}>
-                          {pStatus}
+                      {PAYMENT_STATUS_OPTIONS.map((option) => (
+                        <option key={option.value} value={option.value}>
+                          {option.label}
                         </option>
                       ))}
                     </select>

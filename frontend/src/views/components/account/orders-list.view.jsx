@@ -47,9 +47,14 @@ export function OrdersList({ orders = [] }) {
                 {order.address.district}
               </p>
             </div>
-            <Badge tone={order.status.includes('Delivered') ? 'success' : 'primary'}>
-              {order.status}
-            </Badge>
+            <div className="flex flex-wrap items-center gap-2">
+              {order.payment?.status === 'paid' && (
+                <Badge tone="success">Payment Done</Badge>
+              )}
+              <Badge tone={order.status.includes('Delivered') ? 'success' : 'primary'}>
+                {order.status}
+              </Badge>
+            </div>
           </div>
 
           <ul className="space-y-2 text-sm">

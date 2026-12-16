@@ -231,18 +231,22 @@ export function AddressStep({
         <div className="flex flex-wrap items-center justify-between gap-2">
           <p className="inline-flex items-center gap-2 text-sm font-semibold text-text">
             <CreditCard className="h-4 w-4 text-primary-text" aria-hidden="true" />
-            Payment Method (Setup Ready)
+            Payment Method
           </p>
-          <span className="rounded-pill border border-signal/40 bg-signal/10 px-2.5 py-0.5 text-[11px] font-semibold text-signal-text">
-            Gateway Setup Mode
+          <span className="rounded-pill border border-success/40 bg-success/10 px-2.5 py-0.5 text-[11px] font-semibold text-success-text">
+            Auto-Confirm Active
           </span>
         </div>
 
         <div className="grid gap-2 sm:grid-cols-2">
           {PAYMENT_SETUP_OPTIONS.map((option) => {
+            const normalizedSelected = String(paymentMethod || '').toLowerCase();
             const isSelected =
               paymentMethod === option.label ||
               paymentMethod === option.id ||
+              (option.id !== 'bank_transfer'
+                ? normalizedSelected.includes(option.id)
+                : normalizedSelected.includes('bank')) ||
               (option.id === 'cod' && paymentMethod === DELIVERY_RULES.PAYMENT_METHOD_COD);
             return (
               <button
@@ -257,13 +261,7 @@ export function AddressStep({
               >
                 <div className="flex items-center justify-between gap-1.5">
                   <span className="text-xs font-bold text-text">{option.label}</span>
-                  <span
-                    className={`rounded-pill px-2 py-0.5 text-[10px] font-semibold ${
-                      option.id === 'cod'
-                        ? 'bg-success/15 text-success-text'
-                        : 'bg-surface text-text-muted'
-                    }`}
-                  >
+                  <span className="rounded-pill bg-success/15 px-2 py-0.5 text-[10px] font-semibold text-success-text">
                     {option.badge}
                   </span>
                 </div>
@@ -276,8 +274,9 @@ export function AddressStep({
         </div>
 
         <p className="text-xs text-text-muted">
-          Pay cash or QR upon delivery inside Kathmandu Valley. Outside-valley orders require a 10%
-          product advance. Digital gateways are pre-configured in setup mode (no live charge yet).
+          Choose your preferred payment method. When you click <strong>REVIEW ORDER</strong>, your
+          payment is automatically marked as completed and the confirmed order is sent directly to
+          the store owner&apos;s dashboard and email.
         </p>
       </div>
 

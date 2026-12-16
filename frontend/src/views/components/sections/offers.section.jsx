@@ -40,10 +40,18 @@ export function OffersSection({ products = [] }) {
     <section id="overclocked-offers" className="py-12 md:py-16">
       <div className="dt-container space-y-6">
         <Reveal index={0}>
-          <div className="dt-card relative overflow-hidden border-accent/30 p-6 sm:p-8 shadow-ember-glow">
+          <div
+            data-scroll-band
+            data-spotlight
+            className="dt-card dt-spotlight-surface relative overflow-hidden border-accent/30 p-6 sm:p-8 shadow-ember-glow"
+          >
             <div
               aria-hidden="true"
-              className="dt-ambient-float pointer-events-none absolute -right-16 -top-16 h-52 w-52 rounded-full opacity-20 blur-2xl dt-deal-gradient"
+              className="pointer-events-none absolute -right-16 -top-16 h-60 w-60 rounded-full opacity-25"
+              style={{
+                background:
+                  'radial-gradient(circle, rgba(255, 122, 69, 0.55) 0%, rgba(124, 92, 255, 0.22) 48%, transparent 72%)',
+              }}
             />
             <div className="relative z-10 flex flex-col justify-between gap-4 md:flex-row md:items-center">
               <div className="space-y-1.5">
@@ -51,7 +59,9 @@ export function OffersSection({ products = [] }) {
                   <Flame className="h-4 w-4 animate-pulse text-accent" aria-hidden="true" />
                   Overclocked Offers
                 </div>
-                <h2 className="font-heading text-text">Limited-Time Setup Drops</h2>
+                <h2 data-scroll-heading className="font-heading text-text">
+                  Limited-Time Setup Drops
+                </h2>
                 <p className="max-w-xl text-sm text-text-muted">
                   Instant NPR markdowns on Hall Effect keyboards, wireless mice, and studio
                   monitors.
@@ -95,7 +105,11 @@ export function OffersSection({ products = [] }) {
                 className="dt-thin-scroll flex snap-x snap-proximity gap-4 overflow-x-auto scroll-smooth px-0 py-1 touch-pan-x md:px-2"
               >
                 {discounted.map((product) => (
-                  <div key={product.id} className="w-[220px] shrink-0 snap-start sm:w-[235px]">
+                  <div
+                    key={product.id}
+                    data-scroll-card
+                    className="w-[220px] shrink-0 snap-start sm:w-[235px]"
+                  >
                     <ProductCard product={product} isDealCard />
                   </div>
                 ))}

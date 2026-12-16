@@ -84,7 +84,11 @@ export function ProductListingPage() {
   return (
     <div className="dt-container py-8 md:py-12">
       {/* Upgraded Atmospheric Header Banner */}
-      <div className="dt-card relative mb-8 overflow-hidden p-6 sm:p-8">
+      <div
+        data-scroll-band
+        data-spotlight
+        className="dt-card dt-spotlight-surface relative mb-8 overflow-hidden p-6 sm:p-8"
+      >
         <div
           aria-hidden="true"
           className="dt-brand-gradient pointer-events-none absolute inset-x-0 top-0 h-1 opacity-85"
@@ -125,7 +129,10 @@ export function ProductListingPage() {
               )}
             </div>
 
-            <h1 className="font-heading text-3xl font-bold tracking-tight text-text md:text-5xl">
+            <h1
+              data-scroll-heading
+              className="font-heading text-3xl font-bold tracking-tight text-text md:text-5xl"
+            >
               {pageTitle}
             </h1>
             <p className="max-w-2xl text-sm leading-relaxed text-text-muted md:text-base">
@@ -150,7 +157,10 @@ export function ProductListingPage() {
       {/* Main Layout: Scrollable Desktop Sidebar + Controls & Grid */}
       <div className="grid gap-8 lg:grid-cols-12">
         <aside className="hidden lg:col-span-3 lg:block">
-          <div className="dt-card dt-thin-scroll sticky top-24 max-h-[calc(100vh-7rem)] overflow-y-auto p-5">
+          <div
+            data-lenis-prevent
+            className="dt-card dt-thin-scroll sticky top-24 max-h-[calc(100vh-7rem)] overflow-y-auto p-5"
+          >
             <FilterSidebar {...filterSidebarProps} />
           </div>
         </aside>
@@ -219,7 +229,7 @@ export function ProductListingPage() {
           ) : (
             <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 xl:grid-cols-3">
               {filteredProducts.map((product) => (
-                <div key={product.id} className="h-full">
+                <div key={product.id} data-scroll-card className="h-full">
                   <ProductCard product={product} />
                 </div>
               ))}

@@ -13,6 +13,7 @@ import { readStorage, writeStorage } from './local-storage.service.js';
 import { initiatePaymentSetup } from './payment.service.js';
 
 const SEED_MOCK_ORDERS = [];
+const orderPrizeSyncTokens = new Map();
 
 function simulateOrderDelay() {
   const { MIN_LATENCY_MS, MAX_LATENCY_MS } = SERVICE_SIMULATION;
@@ -60,8 +61,12 @@ export async function createMockOrder(orderPayload) {
         body: orderPayload,
       });
       if (data?.order) {
+        if (data.orderPrizeSyncToken && data.order.orderNumber) {
+          orderPrizeSyncTokens.set(data.order.orderNumber, data.orderPrizeSyncToken);
+        }
         const paymentGateway = data.order.payment?.gateway || 'cod';
-        if (paymentGateway !== 'none' && paymentGateway !== 'cod') {
+        const isAlreadyPaid = data.order.payment?.status === 'paid';
+        if (!isAlreadyPaid && paymentGateway !== 'none' && paymentGateway !== 'cod') {
           await initiatePaymentSetup({
             orderNumber: data.order.orderNumber,
             gateway: paymentGateway,
@@ -81,16 +86,50 @@ export async function createMockOrder(orderPayload) {
 
   await simulateOrderDelay();
   const existing = readStorage(STORAGE_KEYS.ORDERS, SEED_MOCK_ORDERS);
+  const generatedNumber = generateOrderNumber();
+  const cleanMethodLabel = String(orderPayload.paymentMethod || 'Cash on Delivery')
+    .replace(/\s*\(Setup (?:Ready|Mode)\)/gi, '')
+    .trim();
   const newOrder = {
     ...orderPayload,
+    paymentMethod: cleanMethodLabel,
+    payment: {
+      method: cleanMethodLabel.toLowerCase().replace(/\s+/g, '_'),
+      status: 'paid',
+      gateway: 'none',
+      transactionRef: `PAID-${generatedNumber}`,
+      advanceAmount: Math.max(0, Number(orderPayload?.pricing?.advanceRequired) || 0),
+      note: `Payment marked as Done automatically when the customer clicked Review Order (${cleanMethodLabel}).`,
+    },
     freeGames: Array.isArray(orderPayload.freeGames) ? orderPayload.freeGames : [],
-    orderNumber: generateOrderNumber(),
+    orderNumber: generatedNumber,
     createdAt: new Date().toISOString(),
-    status:
-      orderPayload.deliveryZone === DELIVERY_ZONES.OUTSIDE_VALLEY
-        ? 'Pending 10% Advance Verification'
-        : 'Confirmed (Preparing Dispatch)',
+    status: 'Confirmed (Payment Done)',
   };
   writeStorage(STORAGE_KEYS.ORDERS, [newOrder, ...existing]);
   return newOrder;
+}
+
+/**
+ * Persists a spin prize won immediately after checkout onto the backend order and notifies the owner by email.
+ * Silently no-ops when offline or when no server sync token exists for the order.
+ * @param {string} orderNumber - Confirmed order number.
+ * @param {object} prize - Won spin prize payload.
+ * @returns {Promise<object|null>} Updated order or null.
+ */
+export async function syncPostOrderSpinPrize(orderNumber, prize) {
+  const syncToken = orderPrizeSyncTokens.get(orderNumber);
+  if (!syncToken || !orderNumber || !prize || !shouldUseBackendApi()) {
+    return null;
+  }
+
+  try {
+    const data = await apiRequest(`/api/orders/${encodeURIComponent(orderNumber)}/spin-prizes`, {
+      method: 'POST',
+      body: { syncToken, prize },
+    });
+    return data?.order || null;
+  } catch {
+    return null;
+  }
 }

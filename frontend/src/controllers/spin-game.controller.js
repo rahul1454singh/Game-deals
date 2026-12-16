@@ -22,6 +22,7 @@ import {
   readPersistedSpinState,
   writePersistedSpinState,
 } from '../services/spin-game.service.js';
+import { syncPostOrderSpinPrize } from '../services/order.service.js';
 import { useCartController } from './cart.controller.js';
 import { useToastController } from './toast.controller.js';
 
@@ -362,6 +363,11 @@ export const useSpinGameController = create((set, get) => ({
           message: `You won ${segment.fullTitle}! Claim your free prize.`,
           type: 'success',
         });
+
+        const activeOrderNo = get().activeOrderSpinReward?.orderNumber;
+        if (!usingTrial && activeOrderNo) {
+          syncPostOrderSpinPrize(activeOrderNo, wonPrize).catch(() => {});
+        }
       } else {
         const remainingNow = getAvailableSpinsBreakdown(latest).totalSpins;
         useToastController.getState().showToast({

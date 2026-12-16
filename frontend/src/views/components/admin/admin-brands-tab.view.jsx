@@ -341,7 +341,12 @@ export function AdminBrandsTab({ brands = [], products = [], onRefresh }) {
         {filteredBrands.map((brand) => {
           const itemCount = products.filter((p) => p.brandSlug === brand.slug).length;
           return (
-            <article key={brand.id} className="dt-card flex flex-col justify-between gap-4 p-4">
+            <article
+              key={brand.id}
+              data-scroll-card
+              data-spotlight
+              className="dt-card dt-card-interactive dt-spotlight-surface flex flex-col justify-between gap-4 p-4"
+            >
               <div className="space-y-2">
                 <div className="flex items-start justify-between gap-2">
                   <div className="flex min-w-0 items-center gap-2.5">

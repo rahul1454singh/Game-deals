@@ -93,7 +93,7 @@ function GiftBox3D({ uid, variant }) {
       {/* Soft Shadow Under Bow on Lid */}
       <ellipse cx="0" cy="-69" rx="28" ry="9" fill="#060412" opacity="0.58" />
 
-      {/* Sculpted 3D Satin Bow + Breathing Aura */}
+      {/* Sculpted 3D Satin Bow + Breathing Aura (zero-blur GPU radial aura) */}
       <g className="dt-gift-bow-pulse">
         <ellipse
           cx="0"
@@ -101,8 +101,7 @@ function GiftBox3D({ uid, variant }) {
           rx="42"
           ry="24"
           fill={bowGlow}
-          filter={`url(#${uid}-soft-blur)`}
-          opacity={isBack ? 0.65 : 0.55}
+          opacity={isBack ? 0.35 : 0.3}
         />
       </g>
 
@@ -179,23 +178,6 @@ export function FreeGamesGiftStage() {
         xmlns="http://www.w3.org/2000/svg"
       >
         <defs>
-          {/* Soft Filters */}
-          <filter id={`${uid}-soft-blur`} x="-40%" y="-40%" width="180%" height="180%">
-            <feGaussianBlur stdDeviation="10" />
-          </filter>
-          <filter id={`${uid}-ring-glow`} x="-35%" y="-60%" width="170%" height="220%">
-            <feGaussianBlur stdDeviation="7" />
-          </filter>
-          <filter id={`${uid}-ticket-shadow`} x="-35%" y="-35%" width="170%" height="170%">
-            <feDropShadow
-              dx="0"
-              dy="10"
-              stdDeviation="10"
-              floodColor="#6D4AFF"
-              floodOpacity="0.55"
-            />
-          </filter>
-
           {/* Back Box 3D Gradients */}
           <linearGradient id={`${uid}-back-body-left`} x1="0%" y1="0%" x2="100%" y2="100%">
             <stop offset="0%" stopColor="#1E1B3D" />
@@ -318,8 +300,7 @@ export function FreeGamesGiftStage() {
           rx="160"
           ry="115"
           fill="#6D28D9"
-          opacity="0.28"
-          filter={`url(#${uid}-soft-blur)`}
+          opacity="0.18"
         />
 
         {/* Layer 1: Orbital Halo Ring BACK ARC (Occluded Behind Both Gift Boxes) */}
@@ -337,8 +318,7 @@ export function FreeGamesGiftStage() {
                 stroke="#7C5CFF"
                 strokeWidth="12"
                 strokeLinecap="round"
-                opacity="0.24"
-                filter={`url(#${uid}-ring-glow)`}
+                opacity="0.18"
               />
               <path
                 d="M -166 0 A 166 47 0 0 1 166 0"
@@ -414,8 +394,7 @@ export function FreeGamesGiftStage() {
                 stroke="#A855F7"
                 strokeWidth="16"
                 strokeLinecap="round"
-                opacity="0.52"
-                filter={`url(#${uid}-ring-glow)`}
+                opacity="0.32"
               />
               {/* Main Glowing Ribbon Ring */}
               <path
@@ -462,7 +441,7 @@ export function FreeGamesGiftStage() {
           }}
         >
           <g transform="translate(136, 188)">
-            <g className="dt-gift-percent-float" filter={`url(#${uid}-ticket-shadow)`}>
+            <g className="dt-gift-percent-float">
               {/* Outer Glass Coupon Body */}
               <path
                 d={NOTCHED_COUPON_PATH}

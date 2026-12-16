@@ -36,7 +36,7 @@ export function SiteFooter() {
       <div className="dt-container">
         <div className="grid gap-10 md:grid-cols-2 lg:grid-cols-6">
           {/* Brand summary */}
-          <div className="space-y-4 lg:col-span-2">
+          <div data-scroll-card className="space-y-4 lg:col-span-2">
             <Link to={ROUTE_PATHS.HOME} aria-label={STORE_INFO.NAME}>
               <GameDealsLogo variant="full" size="md" showBadge />
             </Link>
@@ -72,7 +72,7 @@ export function SiteFooter() {
           </div>
 
           {/* EXPLORE BRANDS */}
-          <div>
+          <div data-scroll-card>
             <h3 className="mb-4 font-heading text-xs font-bold uppercase tracking-wider text-text">
               Explore Brands
             </h3>
@@ -96,7 +96,7 @@ export function SiteFooter() {
           </div>
 
           {/* HARDWARE */}
-          <div>
+          <div data-scroll-card>
             <h3 className="mb-4 font-heading text-xs font-bold uppercase tracking-wider text-text">
               Hardware
             </h3>
@@ -128,7 +128,7 @@ export function SiteFooter() {
           </div>
 
           {/* SUPPORT */}
-          <div>
+          <div data-scroll-card>
             <h3 className="mb-4 font-heading text-xs font-bold uppercase tracking-wider text-text">
               Support
             </h3>
@@ -179,7 +179,7 @@ export function SiteFooter() {
           </div>
 
           {/* INFORMATION */}
-          <div>
+          <div data-scroll-card>
             <h3 className="mb-4 font-heading text-xs font-bold uppercase tracking-wider text-text">
               Information
             </h3>

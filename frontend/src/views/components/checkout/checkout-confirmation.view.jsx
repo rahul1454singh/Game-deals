@@ -73,7 +73,9 @@ export function CheckoutConfirmation({ order, onStartNewOrder }) {
           </span>
           <div>
             <p className="text-xs font-semibold uppercase tracking-wider text-success">
-              Order Received (Mock Demo)
+              {order.payment?.status === 'paid'
+                ? 'Order Confirmed · Payment Completed'
+                : 'Order Confirmed'}
             </p>
             <h1 className="font-heading text-2xl font-bold text-text sm:text-3xl">
               Thank you, {order.address.recipientName}!
@@ -89,8 +91,15 @@ export function CheckoutConfirmation({ order, onStartNewOrder }) {
             </span>
           </div>
           <div>
-            <span className="block text-xs text-text-muted">Status</span>
-            <span className="font-medium text-text">{order.status}</span>
+            <span className="block text-xs text-text-muted">Order &amp; Payment Status</span>
+            <span className="inline-flex flex-wrap items-center gap-2 font-medium text-text">
+              {order.status}
+              {order.payment?.status === 'paid' && (
+                <Badge tone="success" className="text-[10px] font-bold">
+                  Payment Done ({order.paymentMethod})
+                </Badge>
+              )}
+            </span>
           </div>
           <div>
             <span className="block text-xs text-text-muted">Contact</span>
@@ -106,11 +115,17 @@ export function CheckoutConfirmation({ order, onStartNewOrder }) {
           </div>
         </div>
 
-        {isOutside && (
+        {isOutside && order.payment?.status !== 'paid' && (
           <div className="rounded-control border border-warning/40 bg-warning/10 p-3.5 text-xs text-warning">
             Outside Kathmandu Valley selected: our team will contact you to confirm courier charge
             and the 10% product advance ({formatPrice(order.pricing.advanceRequired)}) before
             dispatch.
+          </div>
+        )}
+        {isOutside && order.payment?.status === 'paid' && (
+          <div className="rounded-control border border-success/40 bg-success/10 p-3.5 text-xs text-success-text">
+            Outside Kathmandu Valley delivery confirmed — our dispatch team has received your paid
+            order and will contact you shortly with courier tracking details.
           </div>
         )}
 

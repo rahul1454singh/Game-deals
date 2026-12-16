@@ -28,7 +28,7 @@ export function BrandsPage() {
           <span className="mx-2">/</span>
           <span className="text-text">Brands</span>
         </nav>
-        <h1 className="font-heading text-3xl font-bold text-text md:text-4xl">
+        <h1 data-scroll-heading className="font-heading text-3xl font-bold text-text md:text-4xl">
           Tech &amp; Gaming Brands in Nepal
         </h1>
         <p className="max-w-2xl text-sm text-text-muted">
@@ -43,7 +43,9 @@ export function BrandsPage() {
             <Link
               key={brand.id}
               to={buildBrandRoute(brand.slug)}
-              className="dt-card dt-card-interactive group flex flex-col justify-between p-5"
+              data-scroll-card
+              data-spotlight
+              className="dt-card dt-card-interactive dt-spotlight-surface group flex flex-col justify-between p-5"
             >
               <div className="space-y-2">
                 <div className="flex items-center justify-between gap-2">

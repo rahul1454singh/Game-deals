@@ -57,6 +57,7 @@ export function OrderSummary({
       <h2 className="font-heading text-lg font-bold text-text">Order Summary</h2>
 
       <ul
+        data-lenis-prevent
         className="dt-thin-scroll max-h-60 space-y-3 overflow-y-auto pr-1"
         aria-label="Paid order items"
       >

@@ -17,6 +17,11 @@ import { OrderModel } from '../models/order.model.js';
 import { ProductModel } from '../models/product.model.js';
 import { PromoConfigModel } from '../models/promo-config.model.js';
 import { importAndOptimizeImageUrl } from '../utils/image-optimizer.util.js';
+import {
+  getSmtpStatusSummary,
+  sendOrderNotificationEmail,
+  sendTestNotificationEmail,
+} from '../utils/mailer.util.js';
 import { slugify } from '../utils/slugify.util.js';
 import {
   MAX_PRODUCT_IMAGES,
@@ -173,6 +178,7 @@ async function fetchFreshAdminBootstrapPayload() {
     games: freeGames,
     orders,
     customers: buildAdminCustomersList(orders),
+    emailConfig: getSmtpStatusSummary(),
   };
 }
 
@@ -1099,6 +1105,101 @@ adminRouter.get('/customers', async (_req, res, next) => {
   try {
     const orders = await OrderModel.find().sort({ createdAt: -1 }).select('-_id -__v').lean();
     res.json({ customers: buildAdminCustomersList(orders) });
+  } catch (err) {
+    next(err);
+  }
+});
+
+/* ==========================================================================
+   SMTP Nodemailer Status, Test Email & Order Notification Resend
+   ========================================================================== */
+adminRouter.get('/email/status', (_req, res) => {
+  res.json({ emailConfig: getSmtpStatusSummary() });
+});
+
+adminRouter.post('/email/test', async (req, res, next) => {
+  try {
+    const toEmail = typeof req.body?.toEmail === 'string' ? req.body.toEmail.trim() : '';
+    const result = await sendTestNotificationEmail({
+      toEmail,
+      triggeredBy: req.user?.email || 'Admin',
+    });
+
+    if (result.status === 'skipped') {
+      res.status(400).json({
+        ok: false,
+        error: result.error || 'SMTP credentials are not configured in backend/.env.',
+        result,
+        emailConfig: getSmtpStatusSummary(),
+      });
+      return;
+    }
+
+    if (result.status === 'failed') {
+      res.status(502).json({
+        ok: false,
+        error: result.error || 'SMTP test email failed to send.',
+        result,
+        emailConfig: getSmtpStatusSummary(),
+      });
+      return;
+    }
+
+    res.json({
+      ok: true,
+      result,
+      emailConfig: getSmtpStatusSummary(),
+    });
+  } catch (err) {
+    next(err);
+  }
+});
+
+adminRouter.post('/orders/:orderNumber/resend-email', async (req, res, next) => {
+  try {
+    const order = await OrderModel.findOne({ orderNumber: req.params.orderNumber });
+    if (!order) {
+      res.status(404).json({ error: 'Order not found.' });
+      return;
+    }
+
+    const toEmail = typeof req.body?.toEmail === 'string' ? req.body.toEmail.trim() : '';
+    const emailResult = await sendOrderNotificationEmail(order.toJSON(), { toEmail });
+
+    order.emailNotification = {
+      status: emailResult.status,
+      recipient: emailResult.recipient,
+      messageId: emailResult.messageId,
+      sentAt: emailResult.sentAt,
+      error: emailResult.error || '',
+    };
+    await order.save();
+
+    if (emailResult.status === 'skipped') {
+      res.status(400).json({
+        ok: false,
+        error: 'SMTP credentials are not configured yet in backend/.env.',
+        order: order.toJSON(),
+        emailResult,
+      });
+      return;
+    }
+
+    if (emailResult.status === 'failed') {
+      res.status(502).json({
+        ok: false,
+        error: emailResult.error || 'Could not deliver order notification email.',
+        order: order.toJSON(),
+        emailResult,
+      });
+      return;
+    }
+
+    res.json({
+      ok: true,
+      order: order.toJSON(),
+      emailResult,
+    });
   } catch (err) {
     next(err);
   }

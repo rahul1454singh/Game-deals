@@ -43,7 +43,7 @@ export function InfoPageShell({
           <p className="text-xs font-semibold uppercase tracking-widest text-signal-text">
             <GameDealsCopy text={eyebrow} />
           </p>
-          <h1 className="font-heading text-3xl font-bold text-text md:text-4xl">
+          <h1 data-scroll-heading className="font-heading text-3xl font-bold text-text md:text-4xl">
             <GameDealsCopy text={title} />
           </h1>
           <p className="text-sm leading-relaxed text-text-muted md:text-base">
@@ -55,8 +55,15 @@ export function InfoPageShell({
 
         <div className="space-y-6">
           {sections.map((section) => (
-            <section key={section.heading} className="dt-card space-y-3 p-6">
-              <h2 className="font-heading text-xl font-bold text-text">{section.heading}</h2>
+            <section
+              key={section.heading}
+              data-scroll-card
+              data-spotlight
+              className="dt-card dt-spotlight-surface space-y-3 p-6"
+            >
+              <h2 data-scroll-heading className="font-heading text-xl font-bold text-text">
+                {section.heading}
+              </h2>
               {section.body.map((paragraph, idx) => (
                 <p key={idx} className="text-sm leading-relaxed text-text-muted">
                   <GameDealsCopy text={paragraph} />
@@ -66,7 +73,11 @@ export function InfoPageShell({
           ))}
         </div>
 
-        <aside className="dt-card flex flex-wrap items-center justify-between gap-4 border-primary/30 bg-primary/5 p-6">
+        <aside
+          data-scroll-card
+          data-spotlight
+          className="dt-card dt-spotlight-surface flex flex-wrap items-center justify-between gap-4 border-primary/30 bg-primary/5 p-6"
+        >
           <div>
             <h3 className="font-heading text-base font-bold text-text">
               Need personal assistance?

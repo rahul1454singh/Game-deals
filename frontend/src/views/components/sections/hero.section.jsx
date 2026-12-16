@@ -11,18 +11,23 @@ import { Link } from 'react-router-dom';
 import { STORE_INFO } from '../../../constants/app-config.constant.js';
 import { ROUTE_PATHS } from '../../../constants/route-paths.constant.js';
 import { useMagnetic } from '../../../controllers/use-magnetic.controller.js';
+import { getLenisInstance } from '../../../controllers/use-scroll-motion.controller.js';
 import { GameDealsText } from '../common/gamedeals-logo.view.jsx';
 
 /**
- * Smooth-scrolls the viewport to a section element by ID.
+ * Smooth-scrolls the viewport to a section element by ID using Lenis when active.
  * @param {string} targetId - Target section DOM ID.
  * @returns {void}
  */
 function scrollToSection(targetId) {
   const el = document.getElementById(targetId);
-  if (el) {
-    el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  if (!el) return;
+  const lenis = getLenisInstance();
+  if (lenis) {
+    lenis.scrollTo(el, { offset: -88, duration: 1.05 });
+    return;
   }
+  el.scrollIntoView({ behavior: 'smooth', block: 'start' });
 }
 
 /**
@@ -212,14 +217,21 @@ export function HeroSection() {
 
   return (
     <section
+      data-scroll-hero
+      data-pause-offscreen
+      data-spotlight
       onMouseMove={handleMouseMove}
       onMouseLeave={handleMouseLeave}
-      className="relative overflow-hidden border-b border-border py-10 md:py-14"
+      className="dt-spotlight-surface relative overflow-hidden border-b border-border py-10 md:py-14"
     >
-      {/* Slow drifting ambient Plasma & Signal glow + rAF-lerped cursor spotlight */}
+      {/* Zero-blur ambient Plasma & Signal radial glow + rAF-lerped cursor spotlight */}
       <div
         aria-hidden="true"
-        className="dt-ambient-float pointer-events-none absolute top-1/3 left-1/2 h-[320px] w-[580px] -translate-x-1/2 -translate-y-1/2 rounded-full opacity-15 blur-2xl dt-brand-gradient"
+        className="pointer-events-none absolute top-1/3 left-1/2 h-[380px] w-[680px] -translate-x-1/2 -translate-y-1/2 rounded-full opacity-20"
+        style={{
+          background:
+            'radial-gradient(ellipse at center, rgba(124, 92, 255, 0.55) 0%, rgba(34, 211, 238, 0.25) 45%, transparent 72%)',
+        }}
       />
       <div
         ref={spotlightRef}
@@ -229,17 +241,23 @@ export function HeroSection() {
 
       <div className="dt-container relative z-10 flex min-h-[calc(100vh-120px)] flex-col justify-between gap-8">
         {/* Top Centered Display Headline */}
-        <div className="space-y-3 pt-2 text-center">
-          <h1 className="animated-gradient-text mx-auto w-fit font-heading text-4xl font-bold tracking-tight sm:text-6xl lg:text-[72px] lg:leading-[1.08]">
+        <div data-scroll-hero-copy className="space-y-3 pt-2 text-center">
+          <h1
+            data-scroll-hero-headline
+            className="animated-gradient-text mx-auto w-fit font-heading text-4xl font-bold tracking-tight sm:text-6xl lg:text-[72px] lg:leading-[1.08]"
+          >
             Build Your Battlestation
           </h1>
-          <p className="dt-hero-rise dt-stagger-2 mx-auto max-w-xl text-sm text-text-muted sm:text-base">
+          <p
+            data-scroll-hero-item
+            className="mx-auto max-w-xl text-sm text-text-muted sm:text-base"
+          >
             Genuine gaming gear, delivered across Nepal.
           </p>
         </div>
 
         {/* Clean Front-Only Floating HQ RGB Topographic Keyboard with Continuous Sway, Shadow & Mouse Reflection */}
-        <div className="dt-hero-rise dt-stagger-2 mx-auto w-full max-w-[580px] py-4">
+        <div data-scroll-hero-stage className="mx-auto w-full max-w-[580px] py-4">
           <div
             onMouseMove={handleKbMouseMove}
             onMouseLeave={handleKbMouseLeave}
@@ -291,7 +309,7 @@ export function HeroSection() {
                   {/* Masked Ambient Keycap Shimmer + Mouse-Tracked Specular Reflection */}
                   <div
                     aria-hidden="true"
-                    className="pointer-events-none absolute inset-0"
+                    className="pointer-events-none absolute inset-0 overflow-hidden"
                     style={{
                       WebkitMaskImage: "url('/images/hero/hero-topographic-kb-hq.png')",
                       WebkitMaskSize: '100% 100%',
@@ -338,7 +356,10 @@ export function HeroSection() {
         </div>
 
         {/* Bottom Asymmetric Row: Brand Copy + Magnetic Shop CTA & Quick-Jump Icons */}
-        <div className="dt-hero-rise dt-stagger-3 flex flex-col justify-between gap-8 pb-2 sm:flex-row sm:items-end">
+        <div
+          data-scroll-hero-item
+          className="flex flex-col justify-between gap-8 pb-2 sm:flex-row sm:items-end"
+        >
           <div className="space-y-3">
             <div className="space-y-1">
               <p className="font-heading text-base font-bold leading-snug text-text sm:text-lg">

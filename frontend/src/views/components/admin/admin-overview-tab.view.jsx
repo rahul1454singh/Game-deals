@@ -5,11 +5,25 @@
  * @usedBy AdminPage.
  */
 
-import { ArrowRight, BarChart3, Gamepad2, Package, ShoppingBag, Tag, Trophy } from 'lucide-react';
-import { useMemo } from 'react';
+import {
+  ArrowRight,
+  BarChart3,
+  CheckCircle2,
+  Gamepad2,
+  Mail,
+  Package,
+  Send,
+  ShoppingBag,
+  Tag,
+  Trophy,
+} from 'lucide-react';
+import { useMemo, useState } from 'react';
+import { useToastController } from '../../../controllers/toast.controller.js';
 import { isProductInStock } from '../../../models/product.model.js';
+import { sendAdminTestEmail } from '../../../services/admin.service.js';
 import { formatPrice } from '../../../utils/format-price.util.js';
 import { Badge } from '../common/badge.view.jsx';
+import { Button } from '../common/button.view.jsx';
 
 /**
  * Renders the beginner-friendly Overview Dashboard & Bar Diagrams on `/admin`.
@@ -29,8 +43,38 @@ export function AdminOverviewTab({
   brands = [],
   orders = [],
   freeGames = [],
+  emailConfig = null,
+  onEmailConfigUpdate,
   onSelectTab,
 }) {
+  const [testEmailTo, setTestEmailTo] = useState('');
+  const [sendingTest, setSendingTest] = useState(false);
+  const [testFeedback, setTestFeedback] = useState(null);
+  const showToast = useToastController((s) => s.showToast);
+
+  const handleSendTestEmail = async (event) => {
+    event.preventDefault();
+    setSendingTest(true);
+    setTestFeedback(null);
+    try {
+      const res = await sendAdminTestEmail(testEmailTo.trim());
+      if (res?.emailConfig && typeof onEmailConfigUpdate === 'function') {
+        onEmailConfigUpdate(res.emailConfig);
+      }
+      const target = res?.result?.recipient || testEmailTo.trim() || 'owner email';
+      setTestFeedback({
+        ok: true,
+        message: `Test order email delivered to ${target}!`,
+      });
+      showToast({ message: `Test order email sent to ${target}`, type: 'success' });
+    } catch (err) {
+      const message = err?.message || 'Could not send test order email.';
+      setTestFeedback({ ok: false, message });
+      showToast({ message, type: 'error' });
+    } finally {
+      setSendingTest(false);
+    }
+  };
   // Bar Diagram 1: Top Brands by product count + In-Stock vs Out-of-Stock split
   const brandChartRows = useMemo(() => {
     const map = new Map();
@@ -166,8 +210,10 @@ export function AdminOverviewTab({
           <button
             key={id}
             type="button"
+            data-scroll-card
+            data-spotlight
             onClick={() => onSelectTab(id)}
-            className={`dt-card dt-card-interactive flex items-center justify-between gap-3 p-4 text-left ${tone}`}
+            className={`dt-card dt-card-interactive dt-spotlight-surface flex items-center justify-between gap-3 p-4 text-left ${tone}`}
           >
             <div className="flex min-w-0 items-center gap-3">
               <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-control bg-surface-2 text-primary-text">
@@ -186,7 +232,13 @@ export function AdminOverviewTab({
       {/* Interactive Bar Diagrams Row */}
       <div data-admin-tour="admin-charts" className="grid gap-5 lg:grid-cols-2">
         {/* Bar Diagram 1: Inventory by Brand (In-Stock vs Out-of-Stock) */}
-        <section aria-label="Brand Inventory Bar Diagram" className="dt-card space-y-4 p-5">
+        <section
+          aria-label="Brand Inventory Bar Diagram"
+          data-scroll-card
+          data-spotlight
+          data-scroll-bars-group
+          className="dt-card dt-spotlight-surface space-y-4 p-5"
+        >
           <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border pb-3">
             <div>
               <h2 className="inline-flex items-center gap-2 font-heading text-base font-bold text-text">
@@ -224,12 +276,14 @@ export function AdminOverviewTab({
                   <div className="flex h-3 w-full overflow-hidden rounded-pill bg-surface-2">
                     {row.inStock > 0 && (
                       <div
+                        data-scroll-bar
                         className="h-full bg-success transition-all duration-300"
                         style={{ width: `${Math.max(4, inPct)}%` }}
                       />
                     )}
                     {row.outOfStock > 0 && (
                       <div
+                        data-scroll-bar
                         className="h-full bg-danger transition-all duration-300"
                         style={{ width: `${Math.max(4, outPct)}%` }}
                       />
@@ -242,7 +296,13 @@ export function AdminOverviewTab({
         </section>
 
         {/* Bar Diagram 2: Orders & Game Prizes Breakdown */}
-        <section aria-label="Orders and Game Rewards Bar Diagram" className="dt-card space-y-4 p-5">
+        <section
+          aria-label="Orders and Game Rewards Bar Diagram"
+          data-scroll-card
+          data-spotlight
+          data-scroll-bars-group
+          className="dt-card dt-spotlight-surface space-y-4 p-5"
+        >
           <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border pb-3">
             <div>
               <h2 className="inline-flex items-center gap-2 font-heading text-base font-bold text-text">
@@ -270,6 +330,7 @@ export function AdminOverviewTab({
                   </div>
                   <div className="h-2.5 w-full overflow-hidden rounded-pill bg-surface-2">
                     <div
+                      data-scroll-bar
                       className={`h-full rounded-pill transition-all duration-300 ${bar.colorClass}`}
                       style={{ width: `${pct}%` }}
                     />
@@ -295,6 +356,7 @@ export function AdminOverviewTab({
                   </div>
                   <div className="mt-1.5 h-2 w-full overflow-hidden rounded-pill bg-surface">
                     <div
+                      data-scroll-bar
                       className={`h-full ${tier.colorClass}`}
                       style={{
                         width: `${Math.max(8, Math.round((tier.count / freeGameBars.maxVal) * 100))}%`,
@@ -308,6 +370,101 @@ export function AdminOverviewTab({
           </div>
         </section>
       </div>
+
+      {/* Owner Order Email Alerts Status & Sample Preview Panel */}
+      {emailConfig && (
+        <section
+          aria-label="Owner Order Email Notification Settings"
+          data-scroll-card
+          data-spotlight
+          className="dt-card dt-spotlight-surface space-y-4 border-primary/35 p-5"
+        >
+          <div className="relative z-10 flex flex-wrap items-start justify-between gap-3 border-b border-border pb-3">
+            <div className="space-y-1">
+              <div className="flex flex-wrap items-center gap-2">
+                <h2 className="inline-flex items-center gap-2 font-heading text-base font-bold text-text">
+                  <Mail className="h-4 w-4 text-primary-text" aria-hidden="true" />
+                  Owner Order Email Alerts
+                </h2>
+                <Badge tone={emailConfig.configured ? 'success' : 'warning'}>
+                  {emailConfig.configured ? 'Alerts Active & Ready' : 'Email Setup Needed'}
+                </Badge>
+              </div>
+              <p className="text-xs text-text-muted">
+                Every time a customer completes checkout, you automatically receive a clean order
+                receipt with the GAME DEALS controller logo, customer phone/address, paid items,
+                and Spin or Free Game prize status (YES/NO).
+              </p>
+            </div>
+
+            {emailConfig.ownerEmails?.length > 0 && (
+              <div className="rounded-control border border-border bg-surface-2 px-3 py-1.5 text-xs text-text">
+                Alerts Sent To:{' '}
+                <span className="font-semibold text-signal-text">
+                  {emailConfig.ownerEmails.join(', ')}
+                </span>
+              </div>
+            )}
+          </div>
+
+          <div className="relative z-10 grid gap-4 lg:grid-cols-12 lg:items-center">
+            <div className="space-y-2 text-xs text-text-muted lg:col-span-6">
+              <p className="rounded-control border border-border/70 bg-surface-2/60 px-3 py-2 text-[11px] leading-relaxed text-text-muted">
+                <strong className="text-text">Why this box is here:</strong> Check which owner inbox
+                receives website orders, confirm email delivery is active, or send yourself a
+                1-click sample order email anytime.
+              </p>
+              <p>
+                Email Service:{' '}
+                <span className="font-semibold text-text">
+                  {emailConfig.configured ? 'Connected (Automatic)' : 'Needs setup in backend/.env'}
+                </span>{' '}
+                · Controller Logo:{' '}
+                <span className="font-semibold text-success-text">
+                  {emailConfig.logoAvailable ? 'Attached Automatically' : 'Text Header'}
+                </span>
+              </p>
+              {!emailConfig.configured && emailConfig.missingFields?.length > 0 && (
+                <p className="rounded-control border border-warning/40 bg-warning/10 px-3 py-2 text-warning-text">
+                  Missing email settings:{' '}
+                  <code className="font-mono">{emailConfig.missingFields.join(', ')}</code> inside{' '}
+                  <code className="font-mono">backend/.env</code>.
+                </p>
+              )}
+              {testFeedback && (
+                <p
+                  className={`inline-flex items-center gap-1.5 font-medium ${
+                    testFeedback.ok ? 'text-success-text' : 'text-danger-text'
+                  }`}
+                >
+                  {testFeedback.ok && <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />}
+                  {testFeedback.message}
+                </p>
+              )}
+            </div>
+
+            <form
+              onSubmit={handleSendTestEmail}
+              className="flex flex-wrap items-center gap-2 lg:col-span-6 lg:justify-end"
+            >
+              <input
+                type="email"
+                value={testEmailTo}
+                onChange={(e) => setTestEmailTo(e.target.value)}
+                placeholder={
+                  emailConfig.ownerEmails?.[0] || 'Send sample preview to another email (optional)'
+                }
+                aria-label="Sample order email recipient"
+                className="min-h-[40px] min-w-[220px] flex-1 rounded-control border border-border bg-surface-2 px-3 text-xs text-text placeholder:text-text-muted focus:border-primary focus:outline-none sm:max-w-xs"
+              />
+              <Button type="submit" size="sm" isLoading={sendingTest}>
+                <Send className="h-3.5 w-3.5" aria-hidden="true" />
+                Send Sample Order Email
+              </Button>
+            </form>
+          </div>
+        </section>
+      )}
     </div>
   );
 }

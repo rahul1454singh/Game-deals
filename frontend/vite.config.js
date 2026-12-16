@@ -29,6 +29,7 @@ export default defineConfig({
           'vendor-react': ['react', 'react-dom', 'react-router-dom'],
           'vendor-ui': ['lucide-react'],
           'vendor-data': ['axios', 'zustand'],
+          'vendor-motion': ['gsap', 'lenis'],
         },
       },
     },

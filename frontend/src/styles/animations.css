@@ -86,10 +86,10 @@ html.dark .dt-navbar-pill {
    ========================================================================== */
 .dt-reveal {
   opacity: 0;
-  transform: translate3d(0, 20px, 0);
+  transform: translate3d(0, 30px, 0) scale(0.985);
   transition:
-    opacity 400ms var(--ease-out) calc(min(var(--stagger-index, 0), 4) * 50ms),
-    transform 400ms var(--ease-out) calc(min(var(--stagger-index, 0), 4) * 50ms);
+    opacity 680ms var(--ease-smooth) calc(min(var(--stagger-index, 0), 6) * 65ms),
+    transform 680ms var(--ease-smooth) calc(min(var(--stagger-index, 0), 6) * 65ms);
 }
 
 .dt-reveal.in-view,
@@ -98,8 +98,18 @@ html.dark .dt-navbar-pill {
   transform: none;
 }
 
+.dt-split-line {
+  overflow: hidden;
+  padding-bottom: 0.08em;
+  margin-bottom: -0.08em;
+}
+
 .dt-route-in {
-  animation: dt-route-in 400ms var(--ease-out);
+  animation: dt-route-in 520ms var(--ease-smooth);
+}
+
+.dt-admin-panel-in {
+  animation: dt-route-in 420ms var(--ease-smooth);
 }
 
 .dt-scroll-progress {
@@ -174,7 +184,10 @@ html.dark .dt-navbar-pill {
    Clean Hover Product Cards, Primary Sweep & Static Ambient Accents
    ========================================================================== */
 .dt-product-card {
-  transition: transform 200ms var(--ease-out);
+  transition:
+    transform 340ms var(--ease-smooth),
+    box-shadow 340ms var(--ease-smooth),
+    border-color 260ms var(--ease-smooth);
 }
 
 @media (hover: hover) and (pointer: fine) {
@@ -519,7 +532,8 @@ html.dark .dt-navbar-pill {
     rgba(167, 139, 250, 0.1) 56%,
     transparent 76%
   );
-  background-size: 220% 100%;
+  transform: translate3d(-60%, 0, 0);
+  will-change: transform;
   animation: dt-hero-kb-sheen-sweep 5.2s ease-in-out infinite;
 }
 
@@ -559,14 +573,20 @@ html.dark .dt-navbar-pill {
 
 @keyframes dt-hero-kb-sheen-sweep {
   0% {
-    background-position: 160% 0;
+    transform: translate3d(-65%, 0, 0);
   }
   50% {
-    background-position: -60% 0;
+    transform: translate3d(65%, 0, 0);
   }
   100% {
-    background-position: 160% 0;
+    transform: translate3d(-65%, 0, 0);
   }
+}
+
+/* Pause expensive ambient CSS animations whenever section is scrolled off-screen */
+.dt-offscreen-paused,
+.dt-offscreen-paused * {
+  animation-play-state: paused !important;
 }
 
 /* ==========================================================================

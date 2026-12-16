@@ -345,27 +345,35 @@ export function FreeGamesPromoBanner({ variant = 'home' }) {
     bannerTourOpen && !modalBlockingTour ? PROMO_BANNER_TOUR_STEPS[bannerTourStep] : null;
 
   return (
-    <section id="free-games-promo" className="py-5 md:py-6">
+    <section id="free-games-promo" data-pause-offscreen className="py-5 md:py-6">
       <div className="dt-container">
         <Reveal index={0}>
           <div
             ref={bannerRef}
+            data-scroll-band
+            data-spotlight
             onMouseMove={handleBannerMouseMove}
             onMouseLeave={handleBannerMouseLeave}
-            className="relative overflow-hidden rounded-[20px] border border-[#6D4AFF]/40 bg-[#080B18] p-4 text-white shadow-[0_20px_50px_-20px_rgba(109,74,255,0.45)] sm:p-5 lg:p-6"
+            className="dt-spotlight-surface relative overflow-hidden rounded-[20px] border border-[#6D4AFF]/40 bg-[#080B18] p-4 text-white shadow-[0_20px_50px_-20px_rgba(109,74,255,0.45)] sm:p-5 lg:p-6"
             style={{
               background:
                 'radial-gradient(circle at 86% 42%, rgba(124, 58, 237, 0.44) 0%, rgba(59, 29, 142, 0.24) 36%, rgba(8, 11, 24, 0) 68%), radial-gradient(circle at 88% 88%, rgba(139, 92, 246, 0.34) 0%, rgba(17, 14, 42, 0) 52%), linear-gradient(115deg, #070A15 0%, #0D1025 48%, #1E1348 82%, #311773 100%)',
             }}
           >
-            {/* Subtle Cosmic Violet Corner Glows */}
+            {/* Subtle Cosmic Violet Corner Glows (zero-blur radial gradients) */}
             <div
               aria-hidden="true"
-              className="pointer-events-none absolute -right-14 -top-14 h-52 w-52 rounded-full bg-[#7C5CFF]/25 blur-3xl"
+              className="pointer-events-none absolute -right-14 -top-14 h-64 w-64 rounded-full"
+              style={{
+                background: 'radial-gradient(circle, rgba(124, 92, 255, 0.28) 0%, transparent 70%)',
+              }}
             />
             <div
               aria-hidden="true"
-              className="pointer-events-none absolute -bottom-14 right-8 h-44 w-44 rounded-full bg-[#A855F7]/20 blur-3xl"
+              className="pointer-events-none absolute -bottom-14 right-8 h-56 w-56 rounded-full"
+              style={{
+                background: 'radial-gradient(circle, rgba(168, 85, 247, 0.22) 0%, transparent 70%)',
+              }}
             />
 
             <div className="relative space-y-4">
@@ -545,6 +553,7 @@ export function FreeGamesPromoBanner({ variant = 'home' }) {
                     <button
                       key={tier.id}
                       type="button"
+                      data-scroll-card
                       onClick={() => handleOpenLineup(tier.tier)}
                       className={`group flex flex-col gap-2 rounded-[14px] border p-3 text-left backdrop-blur-sm transition-all duration-200 hover:-translate-y-0.5 sm:p-3.5 ${
                         isCurrentTier || isUnlocked ? theme.cardActiveClass : theme.cardIdleClass

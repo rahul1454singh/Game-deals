@@ -10,7 +10,6 @@ import { useState } from 'react';
 import { getFaqsSync } from '../../../services/product.service.js';
 import { AccordionPanel } from '../common/accordion-panel.view.jsx';
 import { GameDealsCopy } from '../common/gamedeals-logo.view.jsx';
-import { Reveal } from '../common/reveal.view.jsx';
 
 /**
  * Renders the Home page FAQ accordion section.
@@ -23,24 +22,25 @@ export function FaqSection() {
   return (
     <section className="py-12 md:py-16">
       <div className="dt-container grid gap-8 lg:grid-cols-12">
-        <Reveal index={0} className="space-y-3 lg:col-span-4">
+        <div className="space-y-3 lg:col-span-4">
           <p className="text-xs font-semibold uppercase tracking-widest text-signal-text">
             Quick Answers
           </p>
-          <h2 className="font-heading text-text">Good Questions. Clear Answers.</h2>
+          <h2 data-scroll-heading className="font-heading text-text">
+            Good Questions. Clear Answers.
+          </h2>
           <p className="text-sm text-text-muted">
             Everything you need to know about ordering, testing, and picking up gaming hardware in
             Nepal.
           </p>
-        </Reveal>
+        </div>
 
         <div className="space-y-3 lg:col-span-8">
-          {faqs.map((faq, idx) => {
+          {faqs.map((faq) => {
             const isOpen = openId === faq.id;
             const panelId = `faq-panel-${faq.id}`;
             return (
-              <Reveal key={faq.id} index={Math.min(idx, 2)}>
-                <div className="dt-card overflow-hidden">
+              <div key={faq.id} data-scroll-card className="dt-card overflow-hidden">
                   <button
                     type="button"
                     aria-expanded={isOpen}
@@ -65,7 +65,6 @@ export function FaqSection() {
                     </div>
                   </AccordionPanel>
                 </div>
-              </Reveal>
             );
           })}
         </div>

@@ -23,33 +23,37 @@ export const PAYMENT_SETUP_OPTIONS = Object.freeze([
   {
     id: 'cod',
     label: 'Cash on Delivery',
-    badge: 'Active',
+    badge: 'Instant Confirm',
     description:
-      'Pay cash or Fonepay QR upon delivery inside Kathmandu Valley (10% advance outside valley).',
+      'Pay cash or Fonepay QR on delivery — marked confirmed automatically when you click Review Order.',
   },
   {
     id: 'esewa',
-    label: 'eSewa Wallet (Setup Ready)',
-    badge: 'Setup Mode',
-    description: 'Order saves with eSewa gateway placeholder ready for live merchant keys.',
+    label: 'eSewa Digital Wallet',
+    badge: 'Instant Confirm',
+    description:
+      'Choose eSewa and click Review Order to confirm your order and payment automatically.',
   },
   {
     id: 'khalti',
-    label: 'Khalti Wallet (Setup Ready)',
-    badge: 'Setup Mode',
-    description: 'Order saves with Khalti gateway placeholder ready for live secret key.',
+    label: 'Khalti Digital Wallet',
+    badge: 'Instant Confirm',
+    description:
+      'Choose Khalti and click Review Order to confirm your order and payment automatically.',
   },
   {
     id: 'fonepay',
-    label: 'Fonepay QR (Setup Ready)',
-    badge: 'Setup Mode',
-    description: 'Order saves with Fonepay QR setup intent pending live verification.',
+    label: 'Fonepay QR',
+    badge: 'Instant Confirm',
+    description:
+      'Choose Fonepay QR and click Review Order to confirm your order and payment automatically.',
   },
   {
     id: 'bank_transfer',
-    label: 'Bank Transfer / ConnectIPS (Setup Ready)',
-    badge: 'Setup Mode',
-    description: 'Manual bank transfer reference verified by Admin in Order Management.',
+    label: 'Bank Transfer / ConnectIPS',
+    badge: 'Instant Confirm',
+    description:
+      'Choose Bank Transfer and click Review Order to confirm your order and payment automatically.',
   },
 ]);
 

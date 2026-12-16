@@ -8,7 +8,6 @@
 import { Banknote, Headphones, ShieldCheck, Truck, Verified } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { ROUTE_PATHS } from '../../../constants/route-paths.constant.js';
-import { Reveal } from '../common/reveal.view.jsx';
 
 const PILLARS = [
   {
@@ -51,33 +50,36 @@ export function CommitmentBannerSection() {
   return (
     <section className="py-12">
       <div className="dt-container">
-        <div className="relative overflow-hidden rounded-card border border-primary/35 bg-surface p-6 sm:p-8">
+        <div
+          data-scroll-band
+          data-spotlight
+          className="dt-spotlight-surface relative overflow-hidden rounded-card border border-primary/35 bg-surface p-6 sm:p-8"
+        >
           <div
             aria-hidden="true"
             className="dt-accent-sweep pointer-events-none absolute inset-x-0 top-0 h-1 dt-brand-gradient"
           />
 
-          <Reveal
-            index={0}
-            className="mb-8 flex flex-col justify-between gap-3 md:flex-row md:items-end"
-          >
+          <div className="relative z-10 mb-8 flex flex-col justify-between gap-3 md:flex-row md:items-end">
             <div>
               <p className="text-xs font-semibold uppercase tracking-widest text-signal-text">
                 Our Commitment
               </p>
-              <h2 className="mt-1 font-heading text-text">Your Gear. Backed Across Nepal.</h2>
+              <h2 data-scroll-heading className="mt-1 font-heading text-text">
+                Your Gear. Backed Across Nepal.
+              </h2>
             </div>
             <Link to={ROUTE_PATHS.WARRANTY} className="dt-link-pill -ml-3.5 text-primary-text">
               Read warranty & shipping terms →
             </Link>
-          </Reveal>
+          </div>
 
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
-            {PILLARS.map(({ title, description, Icon, to }, idx) => (
-              <Reveal key={title} index={idx % 3}>
+          <div className="relative z-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
+            {PILLARS.map(({ title, description, Icon, to }) => (
+              <div key={title} data-scroll-card>
                 <Link
                   to={to}
-                  className="group block h-full rounded-card border border-border bg-surface-2/60 p-4 transition-colors hover:border-primary/50"
+                  className="group block h-full rounded-card border border-border bg-surface-2/60 p-4 transition-all duration-300 hover:-translate-y-1 hover:border-primary/50 hover:shadow-md"
                 >
                   <span className="mb-3 flex h-10 w-10 items-center justify-center rounded-control bg-primary/15 text-primary-text transition-colors group-hover:bg-primary group-hover:text-white">
                     <Icon className="h-5 w-5" aria-hidden="true" />
@@ -85,7 +87,7 @@ export function CommitmentBannerSection() {
                   <h3 className="font-heading text-base font-semibold text-text">{title}</h3>
                   <p className="mt-1 text-xs leading-relaxed text-text-muted">{description}</p>
                 </Link>
-              </Reveal>
+              </div>
             ))}
           </div>
         </div>

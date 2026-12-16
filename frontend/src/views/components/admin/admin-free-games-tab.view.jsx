@@ -372,7 +372,12 @@ export function AdminFreeGamesTab({ games = [], onRefresh }) {
 
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {filteredGames.map((game) => (
-          <article key={game.id} className="dt-card flex flex-col justify-between overflow-hidden">
+          <article
+            key={game.id}
+            data-scroll-card
+            data-spotlight
+            className="dt-card dt-card-interactive dt-spotlight-surface flex flex-col justify-between overflow-hidden"
+          >
             <div className="relative aspect-[16/9] border-b border-border">
               <GameCoverArt game={game} className="h-full w-full" />
               <div className="absolute right-2.5 top-2.5">

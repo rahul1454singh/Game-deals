@@ -1172,7 +1172,9 @@ export function AdminProductsTab({
           return (
             <div
               key={product.id}
-              className="dt-card flex flex-col gap-4 p-4 sm:flex-row sm:items-center sm:justify-between"
+              data-scroll-card
+              data-spotlight
+              className="dt-card dt-card-interactive dt-spotlight-surface flex flex-col gap-4 p-4 sm:flex-row sm:items-center sm:justify-between"
             >
               <div className="flex min-w-0 items-center gap-3.5">
                 <ProductVisual

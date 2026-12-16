@@ -67,8 +67,11 @@ function MonitorMovieCanvas() {
 
     let rafId = null;
     let time = 0;
+    let isVisible = true;
+    let observer = null;
 
     const drawFrame = () => {
+      rafId = null;
       ctx.clearRect(0, 0, width, height);
 
       // Sweeping holographic scanner beam
@@ -129,16 +132,41 @@ function MonitorMovieCanvas() {
       }
       ctx.globalAlpha = 1;
 
-      if (!prefersReduced) {
+      if (!prefersReduced && isVisible && !document.hidden) {
         time += 1;
         rafId = requestAnimationFrame(drawFrame);
       }
     };
 
+    const syncPlayback = () => {
+      const shouldRun = !prefersReduced && isVisible && !document.hidden;
+      if (shouldRun && rafId === null) {
+        rafId = requestAnimationFrame(drawFrame);
+      } else if (!shouldRun && rafId !== null) {
+        cancelAnimationFrame(rafId);
+        rafId = null;
+      }
+    };
+
     drawFrame();
+
+    if (typeof IntersectionObserver === 'function') {
+      observer = new IntersectionObserver(
+        ([entry]) => {
+          isVisible = Boolean(entry?.isIntersecting);
+          syncPlayback();
+        },
+        { threshold: 0.05 }
+      );
+      observer.observe(canvas);
+    }
+
+    document.addEventListener('visibilitychange', syncPlayback);
 
     return () => {
       if (rafId !== null) cancelAnimationFrame(rafId);
+      observer?.disconnect();
+      document.removeEventListener('visibilitychange', syncPlayback);
     };
   }, []);
 
@@ -161,19 +189,29 @@ export function TopGearSection({ products = [] }) {
   const topItems = products.filter((p) => p.isTopGear);
 
   return (
-    <section id="top-gear" className="py-12 md:py-16">
+    <section id="top-gear" data-pause-offscreen className="py-12 md:py-16">
       <div className="dt-container space-y-8">
         {/* Hall of Fame Battlestation Banner (Image 4 layout + Live Animated Movie Monitor) */}
         <Reveal index={0}>
-          <div className="relative overflow-hidden rounded-[24px] border border-primary/35 bg-[#070B19] text-white shadow-violet-glow">
-            {/* Ambient Cosmic Violet & Cyan Glows */}
+          <div
+            data-scroll-band
+            data-spotlight
+            className="dt-spotlight-surface relative overflow-hidden rounded-[24px] border border-primary/35 bg-[#070B19] text-white shadow-violet-glow"
+          >
+            {/* Ambient Cosmic Violet & Cyan Glows (zero-blur radial gradients) */}
             <div
               aria-hidden="true"
-              className="pointer-events-none absolute -left-20 -top-20 h-72 w-72 rounded-full bg-primary/20 blur-3xl"
+              className="pointer-events-none absolute -left-24 -top-24 h-80 w-80 rounded-full"
+              style={{
+                background: 'radial-gradient(circle, rgba(124, 92, 255, 0.24) 0%, transparent 70%)',
+              }}
             />
             <div
               aria-hidden="true"
-              className="pointer-events-none absolute right-10 top-1/2 h-64 w-64 -translate-y-1/2 rounded-full bg-signal/15 blur-3xl"
+              className="pointer-events-none absolute right-6 top-1/2 h-72 w-72 -translate-y-1/2 rounded-full"
+              style={{
+                background: 'radial-gradient(circle, rgba(34, 211, 238, 0.16) 0%, transparent 70%)',
+              }}
             />
 
             <div className="relative grid items-center lg:grid-cols-12">
@@ -184,7 +222,10 @@ export function TopGearSection({ products = [] }) {
                   Hall of Fame
                 </div>
 
-                <h2 className="font-heading text-3xl font-extrabold leading-[1.06] tracking-tight text-white sm:text-4xl lg:text-[42px]">
+                <h2
+                  data-scroll-heading
+                  className="font-heading text-3xl font-extrabold leading-[1.06] tracking-tight text-white sm:text-4xl lg:text-[42px]"
+                >
                   Level Up Your
                   <span className="relative mt-1 block w-fit pb-1.5">
                     <span className="bg-gradient-to-r from-[#8B5CF6] via-[#6E56FF] to-[#22D3EE] bg-clip-text text-transparent">
@@ -341,7 +382,11 @@ export function TopGearSection({ products = [] }) {
               className="dt-thin-scroll flex snap-x snap-proximity gap-4 overflow-x-auto scroll-smooth px-0 py-1 touch-pan-x md:px-2"
             >
               {topItems.map((product) => (
-                <div key={product.id} className="w-[220px] shrink-0 snap-start sm:w-[235px]">
+                <div
+                  key={product.id}
+                  data-scroll-card
+                  className="w-[220px] shrink-0 snap-start sm:w-[235px]"
+                >
                   <ProductCard product={product} />
                 </div>
               ))}

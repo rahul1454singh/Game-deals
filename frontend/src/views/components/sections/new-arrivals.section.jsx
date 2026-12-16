@@ -50,7 +50,10 @@ export function NewArrivalsSection() {
                 <p className="text-xs font-semibold uppercase tracking-widest text-signal-text">
                   Fresh Drops
                 </p>
-                <h2 className="mt-0.5 font-heading text-2xl font-bold text-text sm:text-3xl">
+                <h2
+                  data-scroll-heading
+                  className="mt-0.5 font-heading text-2xl font-bold text-text sm:text-3xl"
+                >
                   New Arrivals
                 </h2>
               </div>
@@ -137,7 +140,11 @@ export function NewArrivalsSection() {
                   className="dt-thin-scroll flex snap-x snap-proximity gap-4 overflow-x-auto scroll-smooth px-0 py-1 touch-pan-x md:px-2"
                 >
                   {shelfProducts.map((product) => (
-                    <div key={product.id} className="w-[220px] shrink-0 snap-start sm:w-[235px]">
+                    <div
+                      key={product.id}
+                      data-scroll-card
+                      className="w-[220px] shrink-0 snap-start sm:w-[235px]"
+                    >
                       <ProductCard product={product} />
                     </div>
                   ))}
