@@ -19,6 +19,7 @@ import {
   X,
 } from 'lucide-react';
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { useAuthController } from '../../controllers/auth.controller.js';
 import { useToastController } from '../../controllers/toast.controller.js';
 import {
@@ -134,6 +135,8 @@ export function AdminPage() {
 
   // Cookie-driven automatic Admin Spotlight Guided Tour (no tour button rendered anywhere in /admin)
   const pageRef = useRef(null);
+  const popoverRef = useRef(null);
+  const lastScrolledStepKeyRef = useRef(null);
   const [adminTourOpen, setAdminTourOpen] = useState(false);
   const [adminTourStep, setAdminTourStep] = useState(0);
   const [spotlightGeom, setSpotlightGeom] = useState(null);
@@ -190,11 +193,11 @@ export function AdminPage() {
     }
   }, [user, loadAllAdminData]);
 
-  const dismissAdminTour = () => {
+  const dismissAdminTour = useCallback(() => {
     setCookie(COOKIE_KEYS.ADMIN_TOUR_DONE, '1', 365);
     setAdminTourOpen(false);
     setActiveTab('overview');
-  };
+  }, []);
 
   const advanceAdminTour = () => {
     const next = adminTourStep + 1;
@@ -211,6 +214,17 @@ export function AdminPage() {
       ? ADMIN_FIRST_VISIT_TOUR_STEPS[adminTourStep] || null
       : null;
 
+  useEffect(() => {
+    if (!activeTourItem || signOutConfirmOpen || typeof window === 'undefined') return undefined;
+    const handleKeyDown = (event) => {
+      if (event.key === 'Escape') {
+        dismissAdminTour();
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [activeTourItem, signOutConfirmOpen, dismissAdminTour]);
+
   const measureAdminSpotlight = useCallback(() => {
     if (!activeTourItem || typeof window === 'undefined') {
       setSpotlightGeom(null);
@@ -220,53 +234,124 @@ export function AdminPage() {
     const vw = window.innerWidth || 1024;
     const vh = window.innerHeight || 768;
     const popoverWidth = Math.min(340, Math.max(260, vw - 24));
-    const estPopoverHeight = 190;
+    const popoverHeight = popoverRef.current?.offsetHeight || 225;
     const targetEl = pageRef.current?.querySelector(`[data-admin-tour="${activeTourItem.target}"]`);
 
+    const commitGeom = (next) => {
+      setSpotlightGeom((prev) => {
+        if (
+          prev &&
+          prev.hasCutout === next.hasCutout &&
+          prev.top === next.top &&
+          prev.left === next.left &&
+          prev.width === next.width &&
+          prev.height === next.height &&
+          prev.popoverTop === next.popoverTop &&
+          prev.popoverLeft === next.popoverLeft &&
+          prev.popoverWidth === next.popoverWidth &&
+          prev.placement === next.placement &&
+          prev.arrowOffset === next.arrowOffset &&
+          prev.showArrow === next.showArrow
+        ) {
+          return prev;
+        }
+        return next;
+      });
+    };
+
     if (!targetEl) {
-      setSpotlightGeom({
+      commitGeom({
         hasCutout: false,
-        popoverTop: Math.max(16, Math.round((vh - estPopoverHeight) / 2)),
+        top: 0,
+        left: 0,
+        width: 0,
+        height: 0,
+        popoverTop: Math.max(16, Math.round((vh - popoverHeight) / 2)),
         popoverLeft: Math.max(12, Math.round((vw - popoverWidth) / 2)),
         popoverWidth,
         placement: 'below',
         arrowOffset: Math.round(popoverWidth / 2),
+        showArrow: false,
       });
       return;
     }
 
     const rawRect = targetEl.getBoundingClientRect();
     if (!rawRect.width || !rawRect.height) {
-      setSpotlightGeom({
+      commitGeom({
         hasCutout: false,
-        popoverTop: Math.max(16, Math.round((vh - estPopoverHeight) / 2)),
+        top: 0,
+        left: 0,
+        width: 0,
+        height: 0,
+        popoverTop: Math.max(16, Math.round((vh - popoverHeight) / 2)),
         popoverLeft: Math.max(12, Math.round((vw - popoverWidth) / 2)),
         popoverWidth,
         placement: 'below',
         arrowOffset: Math.round(popoverWidth / 2),
+        showArrow: false,
       });
       return;
     }
 
     const pad = 6;
-    const top = Math.max(8, rawRect.top - pad);
-    const left = Math.max(8, rawRect.left - pad);
-    const width = Math.min(vw - 16, rawRect.width + pad * 2);
-    const height = Math.min(vh - top - 8, rawRect.height + pad * 2);
+    const top = Math.max(8, Math.round(rawRect.top - pad));
+    const left = Math.max(8, Math.round(rawRect.left - pad));
+    const right = Math.min(vw - 8, Math.round(rawRect.right + pad));
+    const bottom = Math.min(vh - 8, Math.round(rawRect.bottom + pad));
+    const width = Math.max(0, right - left);
+    const height = Math.max(0, bottom - top);
 
+    if (width < 4 || height < 4) {
+      commitGeom({
+        hasCutout: false,
+        top: 0,
+        left: 0,
+        width: 0,
+        height: 0,
+        popoverTop: Math.max(16, Math.round((vh - popoverHeight) / 2)),
+        popoverLeft: Math.max(12, Math.round((vw - popoverWidth) / 2)),
+        popoverWidth,
+        placement: 'below',
+        arrowOffset: Math.round(popoverWidth / 2),
+        showArrow: false,
+      });
+      return;
+    }
+
+    const gap = 14;
     const spaceBelow = vh - (top + height);
-    const placement = spaceBelow >= estPopoverHeight || top < estPopoverHeight ? 'below' : 'above';
+    const spaceAbove = top;
+    let placement = 'below';
+    if (spaceBelow >= popoverHeight + gap + 12) {
+      placement = 'below';
+    } else if (spaceAbove >= popoverHeight + gap + 12) {
+      placement = 'above';
+    } else {
+      placement = spaceBelow >= spaceAbove ? 'below' : 'above';
+    }
 
     const popoverTop =
       placement === 'below'
-        ? Math.max(12, Math.min(vh - estPopoverHeight - 12, top + height + 14))
-        : Math.max(12, top - estPopoverHeight - 14);
+        ? Math.max(12, Math.min(vh - popoverHeight - 12, top + height + gap))
+        : Math.max(12, top - popoverHeight - gap);
+
+    const showArrow =
+      placement === 'below'
+        ? popoverTop >= top + height + 2
+        : popoverTop + popoverHeight <= top - 2;
 
     const targetCenterX = left + width / 2;
-    const popoverLeft = Math.max(12, Math.min(vw - popoverWidth - 12, targetCenterX - popoverWidth / 2));
-    const arrowOffset = Math.max(20, Math.min(popoverWidth - 20, targetCenterX - popoverLeft));
+    const popoverLeft = Math.max(
+      12,
+      Math.min(vw - popoverWidth - 12, Math.round(targetCenterX - popoverWidth / 2))
+    );
+    const arrowOffset = Math.max(
+      20,
+      Math.min(popoverWidth - 20, Math.round(targetCenterX - popoverLeft))
+    );
 
-    setSpotlightGeom({
+    commitGeom({
       hasCutout: true,
       top,
       left,
@@ -277,33 +362,110 @@ export function AdminPage() {
       popoverWidth,
       placement,
       arrowOffset,
+      showArrow,
     });
   }, [activeTourItem]);
 
+  const scrollTourTargetIntoView = useCallback((targetEl) => {
+    if (!targetEl || typeof targetEl.getBoundingClientRect !== 'function') return;
+    const vh = window.innerHeight || 768;
+    const headerClearance = 88;
+    const initialRect = targetEl.getBoundingClientRect();
+    if (!initialRect.width || !initialRect.height) return;
+
+    const isTall = initialRect.height > vh - headerClearance - 24;
+    if (typeof targetEl.scrollIntoView === 'function') {
+      targetEl.scrollIntoView({
+        behavior: 'instant',
+        block: isTall ? 'start' : 'center',
+      });
+    }
+
+    const afterRect = targetEl.getBoundingClientRect();
+    if (
+      afterRect.top < headerClearance &&
+      window.scrollY > 0 &&
+      typeof window.scrollBy === 'function'
+    ) {
+      try {
+        window.scrollBy({
+          top: afterRect.top - headerClearance,
+          behavior: 'instant',
+        });
+      } catch {
+        // Ignore environments without smooth/instant ScrollToOptions support
+      }
+    }
+  }, []);
+
   useLayoutEffect(() => {
     if (!activeTourItem) {
+      lastScrolledStepKeyRef.current = null;
       setSpotlightGeom(null);
       return undefined;
     }
 
-    const scrollTargetIntoView = () => {
+    const stepKey = `${adminTourStep}:${activeTourItem.target}`;
+    lastScrolledStepKeyRef.current = null;
+
+    const syncTargetAndMeasure = () => {
       const targetEl = pageRef.current?.querySelector(
         `[data-admin-tour="${activeTourItem.target}"]`
       );
-      if (targetEl && typeof targetEl.scrollIntoView === 'function') {
-        targetEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      if (targetEl && lastScrolledStepKeyRef.current !== stepKey) {
+        const rect = targetEl.getBoundingClientRect();
+        if (rect.width > 0 && rect.height > 0) {
+          lastScrolledStepKeyRef.current = stepKey;
+          scrollTourTargetIntoView(targetEl);
+        }
       }
       measureAdminSpotlight();
     };
 
-    scrollTargetIntoView();
-    const rafId = requestAnimationFrame(scrollTargetIntoView);
-    const timerId = setTimeout(scrollTargetIntoView, 80);
+    syncTargetAndMeasure();
+    const rafId = requestAnimationFrame(syncTargetAndMeasure);
+    // Re-measure after MainLayout's 400ms .dt-route-in transform settles
+    const routeSettleTimerId = setTimeout(syncTargetAndMeasure, 420);
+
+    const resizeObserver =
+      typeof ResizeObserver === 'function'
+        ? new ResizeObserver(() => {
+            measureAdminSpotlight();
+          })
+        : null;
+    if (resizeObserver) {
+      if (pageRef.current) resizeObserver.observe(pageRef.current);
+      if (popoverRef.current) resizeObserver.observe(popoverRef.current);
+    }
+
+    const mutationObserver =
+      typeof MutationObserver === 'function' && pageRef.current
+        ? new MutationObserver(() => {
+            syncTargetAndMeasure();
+          })
+        : null;
+    if (mutationObserver && pageRef.current) {
+      mutationObserver.observe(pageRef.current, {
+        childList: true,
+        subtree: true,
+        attributes: true,
+        attributeFilter: ['data-admin-tour'],
+      });
+    }
+
     return () => {
       cancelAnimationFrame(rafId);
-      clearTimeout(timerId);
+      clearTimeout(routeSettleTimerId);
+      resizeObserver?.disconnect();
+      mutationObserver?.disconnect();
     };
-  }, [activeTourItem, measureAdminSpotlight]);
+  }, [activeTourItem, adminTourStep, scrollTourTargetIntoView, measureAdminSpotlight]);
+
+  useLayoutEffect(() => {
+    if (activeTourItem && spotlightGeom) {
+      measureAdminSpotlight();
+    }
+  }, [activeTourItem, spotlightGeom, measureAdminSpotlight]);
 
   useEffect(() => {
     if (!activeTourItem) return undefined;
@@ -319,52 +481,15 @@ export function AdminPage() {
     return <AdminLoginGate />;
   }
 
-  return (
-    <div ref={pageRef} className="dt-container space-y-6 py-8 md:py-10">
-      {/* Admin Header (no extra Tour Guide button here as requested) */}
-      <div className="flex flex-wrap items-center justify-between gap-4 border-b border-border pb-5">
-        <div className="space-y-1">
-          <div className="flex flex-wrap items-center gap-2">
-            <Badge tone="accent">
-              <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />
-              Admin Control Panel
-            </Badge>
-            <Badge tone={health.dbConnected ? 'success' : 'warning'}>
-              <Database className="h-3 w-3" aria-hidden="true" />
-              {health.dbConnected ? 'MongoDB Atlas Connected' : 'Database Setup Pending'}
-            </Badge>
-          </div>
-          <h1 className="font-heading text-2xl font-bold text-text sm:text-3xl">
-            Store Management Dashboard
-          </h1>
-          <p className="text-xs text-text-muted">
-            Signed in as <strong className="text-text">{user.email}</strong>
-          </p>
-        </div>
+  const renderOverlayPortal = (overlayNode) => {
+    if (typeof document !== 'undefined' && document.body) {
+      return createPortal(overlayNode, document.body);
+    }
+    return overlayNode;
+  };
 
-        <div className="flex flex-wrap items-center gap-2">
-          <Button
-            variant="secondary"
-            size="sm"
-            isLoading={loading}
-            onClick={() => loadAllAdminData({ force: true })}
-          >
-            <RefreshCw className="h-4 w-4" aria-hidden="true" />
-            Refresh Data
-          </Button>
-          <Button
-            variant="ghost"
-            size="sm"
-            onClick={() => setSignOutConfirmOpen(true)}
-          >
-            <LogOut className="h-4 w-4" aria-hidden="true" />
-            Sign Out
-          </Button>
-        </div>
-      </div>
-
-      {/* Sign Out Confirmation Modal */}
-      {signOutConfirmOpen && (
+  const signOutConfirmModal = signOutConfirmOpen
+    ? renderOverlayPortal(
         <div
           role="dialog"
           aria-modal="true"
@@ -419,101 +544,152 @@ export function AdminPage() {
             </div>
           </div>
         </div>
-      )}
+      )
+    : null;
 
-      {/* Automatic First-Time Admin Spotlight & Floating Pointer Popover Guided Tour */}
-      {activeTourItem && spotlightGeom && (
-        <div
-          role="region"
-          aria-label="First-Time Admin Guided Tour"
-          className="fixed inset-0 z-[70] overflow-hidden"
-        >
-          {spotlightGeom.hasCutout ? (
-            <div
-              aria-hidden="true"
-              className="pointer-events-none absolute rounded-xl ring-2 ring-white/95 transition-[top,left,width,height] duration-200 ease-out"
-              style={{
-                top: `${spotlightGeom.top}px`,
-                left: `${spotlightGeom.left}px`,
-                width: `${spotlightGeom.width}px`,
-                height: `${spotlightGeom.height}px`,
-                boxShadow: '0 0 0 9999px rgba(10, 14, 24, 0.76)',
-              }}
-            />
-          ) : (
-            <div aria-hidden="true" className="absolute inset-0 bg-[#0A0E18]/76" />
-          )}
-
+  const adminTourOverlay =
+    activeTourItem && spotlightGeom
+      ? renderOverlayPortal(
           <div
-            className="absolute rounded-2xl border border-slate-200 border-t-[3px] border-t-amber-400 bg-white p-4 text-[#11141B] shadow-[0_20px_50px_rgba(0,0,0,0.48)] transition-[top,left] duration-200 ease-out"
-            style={{
-              top: `${spotlightGeom.popoverTop}px`,
-              left: `${spotlightGeom.popoverLeft}px`,
-              width: `${spotlightGeom.popoverWidth}px`,
-            }}
+            role="region"
+            aria-label="First-Time Admin Guided Tour"
+            className="fixed inset-0 z-[70] overflow-hidden"
           >
-            {spotlightGeom.hasCutout &&
-              (spotlightGeom.placement === 'below' ? (
-                <span
-                  aria-hidden="true"
-                  className="absolute -top-2 h-3.5 w-3.5 -translate-x-1/2 rotate-45 border-l border-t border-amber-400 bg-white"
-                  style={{ left: `${spotlightGeom.arrowOffset}px` }}
-                />
-              ) : (
-                <span
-                  aria-hidden="true"
-                  className="absolute -bottom-2 h-3.5 w-3.5 -translate-x-1/2 rotate-45 border-b border-r border-slate-200 bg-white"
-                  style={{ left: `${spotlightGeom.arrowOffset}px` }}
-                />
-              ))}
+            {spotlightGeom.hasCutout ? (
+              <div
+                data-testid="admin-tour-spotlight"
+                aria-hidden="true"
+                className="pointer-events-none absolute rounded-xl ring-2 ring-white/95"
+                style={{
+                  top: `${spotlightGeom.top}px`,
+                  left: `${spotlightGeom.left}px`,
+                  width: `${spotlightGeom.width}px`,
+                  height: `${spotlightGeom.height}px`,
+                  boxShadow: '0 0 0 9999px rgba(10, 14, 24, 0.76)',
+                }}
+              />
+            ) : (
+              <div aria-hidden="true" className="absolute inset-0 bg-[#0A0E18]/76" />
+            )}
 
-            <div className="flex items-start justify-between gap-2">
-              <div className="space-y-1">
-                <p className="font-mono text-[10px] font-bold uppercase tracking-wider text-amber-600">
-                  Admin Walkthrough · {adminTourStep + 1} of {ADMIN_FIRST_VISIT_TOUR_STEPS.length}
-                </p>
-                <h2 className="font-heading text-base font-bold text-[#11141B]">
-                  {activeTourItem.title}
-                </h2>
-              </div>
-              <button
-                type="button"
-                onClick={dismissAdminTour}
-                aria-label="Close Admin Tour"
-                className="rounded-control p-1 text-[#6B7280] hover:bg-slate-100 hover:text-[#11141B]"
-              >
-                <X className="h-4 w-4" aria-hidden="true" />
-              </button>
-            </div>
+            <div
+              ref={popoverRef}
+              className="absolute rounded-2xl border border-slate-200 border-t-[3px] border-t-amber-400 bg-white p-4 text-[#11141B] shadow-[0_20px_50px_rgba(0,0,0,0.48)]"
+              style={{
+                top: `${spotlightGeom.popoverTop}px`,
+                left: `${spotlightGeom.popoverLeft}px`,
+                width: `${spotlightGeom.popoverWidth}px`,
+              }}
+            >
+              {spotlightGeom.hasCutout &&
+                spotlightGeom.showArrow &&
+                (spotlightGeom.placement === 'below' ? (
+                  <span
+                    aria-hidden="true"
+                    className="absolute -top-2 h-3.5 w-3.5 -translate-x-1/2 rotate-45 border-l border-t border-amber-400 bg-white"
+                    style={{ left: `${spotlightGeom.arrowOffset}px` }}
+                  />
+                ) : (
+                  <span
+                    aria-hidden="true"
+                    className="absolute -bottom-2 h-3.5 w-3.5 -translate-x-1/2 rotate-45 border-b border-r border-slate-200 bg-white"
+                    style={{ left: `${spotlightGeom.arrowOffset}px` }}
+                  />
+                ))}
 
-            <p className="mt-1.5 text-xs leading-relaxed text-[#4B5563]">
-              {activeTourItem.body}
-            </p>
-
-            <div className="mt-4 flex items-center justify-between gap-2">
-              <span className="text-xs font-semibold text-amber-600">
-                {adminTourStep + 1} of {ADMIN_FIRST_VISIT_TOUR_STEPS.length}
-              </span>
-              <div className="flex items-center gap-2">
+              <div className="flex items-start justify-between gap-2">
+                <div className="space-y-1">
+                  <p className="font-mono text-[10px] font-bold uppercase tracking-wider text-amber-600">
+                    Admin Walkthrough · {adminTourStep + 1} of {ADMIN_FIRST_VISIT_TOUR_STEPS.length}
+                  </p>
+                  <h2 className="font-heading text-base font-bold text-[#11141B]">
+                    {activeTourItem.title}
+                  </h2>
+                </div>
                 <button
                   type="button"
                   onClick={dismissAdminTour}
-                  className="rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-[#374151] hover:bg-slate-50"
+                  aria-label="Close Admin Tour"
+                  className="rounded-control p-1 text-[#6B7280] hover:bg-slate-100 hover:text-[#11141B]"
                 >
-                  Skip Tour
+                  <X className="h-4 w-4" aria-hidden="true" />
                 </button>
-                <button
-                  type="button"
-                  onClick={advanceAdminTour}
-                  className="rounded-lg bg-[#111827] px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-[#1F2937]"
-                >
-                  {adminTourStep >= ADMIN_FIRST_VISIT_TOUR_STEPS.length - 1 ? 'Finish Tour' : 'Next'}
-                </button>
+              </div>
+
+              <p className="mt-1.5 text-xs leading-relaxed text-[#4B5563]">
+                {activeTourItem.body}
+              </p>
+
+              <div className="mt-4 flex items-center justify-between gap-2">
+                <span className="text-xs font-semibold text-amber-600">
+                  {adminTourStep + 1} of {ADMIN_FIRST_VISIT_TOUR_STEPS.length}
+                </span>
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={dismissAdminTour}
+                    className="rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-[#374151] hover:bg-slate-50"
+                  >
+                    Skip Tour
+                  </button>
+                  <button
+                    type="button"
+                    onClick={advanceAdminTour}
+                    className="rounded-lg bg-[#111827] px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-[#1F2937]"
+                  >
+                    {adminTourStep >= ADMIN_FIRST_VISIT_TOUR_STEPS.length - 1 ? 'Finish Tour' : 'Next'}
+                  </button>
+                </div>
               </div>
             </div>
           </div>
+        )
+      : null;
+
+  return (
+    <>
+      <div ref={pageRef} className="dt-container space-y-6 py-8 md:py-10">
+        {/* Admin Header (no extra Tour Guide button here as requested) */}
+        <div className="flex flex-wrap items-center justify-between gap-4 border-b border-border pb-5">
+          <div className="space-y-1">
+            <div className="flex flex-wrap items-center gap-2">
+              <Badge tone="accent">
+                <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />
+                Admin Control Panel
+              </Badge>
+              <Badge tone={health.dbConnected ? 'success' : 'warning'}>
+                <Database className="h-3 w-3" aria-hidden="true" />
+                {health.dbConnected ? 'MongoDB Atlas Connected' : 'Database Setup Pending'}
+              </Badge>
+            </div>
+            <h1 className="font-heading text-2xl font-bold text-text sm:text-3xl">
+              Store Management Dashboard
+            </h1>
+            <p className="text-xs text-text-muted">
+              Signed in as <strong className="text-text">{user.email}</strong>
+            </p>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2">
+            <Button
+              variant="secondary"
+              size="sm"
+              isLoading={loading}
+              onClick={() => loadAllAdminData({ force: true })}
+            >
+              <RefreshCw className="h-4 w-4" aria-hidden="true" />
+              Refresh Data
+            </Button>
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={() => setSignOutConfirmOpen(true)}
+            >
+              <LogOut className="h-4 w-4" aria-hidden="true" />
+              Sign Out
+            </Button>
+          </div>
         </div>
-      )}
 
       {/* MongoDB Atlas Setup Warning if not yet configured */}
       {!loading && !health.dbConnected && (
@@ -640,6 +816,9 @@ export function AdminPage() {
       {activeTab === 'games' && (
         <AdminFreeGamesTab games={freeGames} onRefresh={loadAllAdminData} />
       )}
-    </div>
+      </div>
+      {signOutConfirmModal}
+      {adminTourOverlay}
+    </>
   );
 }

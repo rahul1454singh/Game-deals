@@ -563,4 +563,166 @@ describe('Admin Panel, Direct /admin Auth & Cookie Tours UI', () => {
       apiService.apiClient.defaults.adapter = origAdapter;
     }
   });
+
+  it('portals Admin Guided Tour outside space-y-6 and aligns spotlight cutout precisely to target rects across tabs', async () => {
+    vi.spyOn(apiService, 'fetchBackendHealth').mockResolvedValue({
+      ok: true,
+      dbConnected: true,
+    });
+    vi.spyOn(adminService, 'fetchAdminBootstrap').mockResolvedValue({
+      stats: {
+        totalRevenue: 0,
+        totalOrders: 0,
+        pendingOrders: 0,
+        uniqueCustomers: 0,
+        inStockProducts: 66,
+        outOfStockProducts: 4,
+        totalBrands: 16,
+        totalFreeGames: 16,
+      },
+      products: [],
+      brands: [{ id: 'b1', name: 'Ajazz', slug: 'ajazz' }],
+      categories: [{ id: 'c1', name: 'Keyboard', slug: 'keyboard' }],
+      tiers: [],
+      games: [],
+      orders: [],
+      customers: [],
+    });
+
+    const origGetBoundingClientRect = Element.prototype.getBoundingClientRect;
+    const rectSpy = vi
+      .spyOn(Element.prototype, 'getBoundingClientRect')
+      .mockImplementation(function mockedRect() {
+        const attr = this.getAttribute?.('data-admin-tour');
+        if (attr === 'admin-orders-toolbar') {
+          return {
+            top: 410,
+            left: 112,
+            right: 912,
+            bottom: 452,
+            width: 800,
+            height: 42,
+            x: 112,
+            y: 410,
+            toJSON() {},
+          };
+        }
+        if (attr === 'admin-products-add') {
+          return {
+            top: 405,
+            left: 800,
+            right: 970,
+            bottom: 449,
+            width: 170,
+            height: 44,
+            x: 800,
+            y: 405,
+            toJSON() {},
+          };
+        }
+        if (attr === 'admin-product-step1') {
+          return {
+            top: 320,
+            left: 120,
+            right: 980,
+            bottom: 510,
+            width: 860,
+            height: 190,
+            x: 120,
+            y: 320,
+            toJSON() {},
+          };
+        }
+        if (attr) {
+          return {
+            top: 220,
+            left: 120,
+            right: 980,
+            bottom: 280,
+            width: 860,
+            height: 60,
+            x: 120,
+            y: 220,
+            toJSON() {},
+          };
+        }
+        return origGetBoundingClientRect.call(this);
+      });
+
+    try {
+      act(() => {
+        useAuthController.setState({
+          user: {
+            id: 'usr-admin',
+            name: 'Admin',
+            email: 'ldcloud@gmail.com.np',
+            role: 'admin',
+            provider: 'email',
+          },
+        });
+      });
+
+      render(
+        <MemoryRouter initialEntries={['/admin']}>
+          <Routes>
+            <Route path="/admin" element={<AdminPage />} />
+          </Routes>
+        </MemoryRouter>
+      );
+
+      const tourOverlay = await screen.findByRole('region', {
+        name: /First-Time Admin Guided Tour/i,
+      });
+      // Must portal directly under document.body (outside space-y-6 container so fixed inset-0 is never shifted 24px down)
+      expect(tourOverlay.parentElement).toBe(document.body);
+      expect(tourOverlay.closest('.space-y-6')).toBeNull();
+
+      // Step 1 -> Step 5 (Orders & Customers toolbar)
+      for (let s = 1; s < 5; s += 1) {
+        fireEvent.click(screen.getByRole('button', { name: /^Next$/i }));
+      }
+      expect(screen.getByText('5 of 10')).toBeInTheDocument();
+
+      await waitFor(() => {
+        const spotlight = screen.getByTestId('admin-tour-spotlight');
+        expect(spotlight.style.top).toBe('404px');
+        expect(spotlight.style.left).toBe('106px');
+        expect(spotlight.style.width).toBe('812px');
+        expect(spotlight.style.height).toBe('54px');
+      });
+
+      // Step 5 -> Step 6 (+ Add New Product button)
+      fireEvent.click(screen.getByRole('button', { name: /^Next$/i }));
+      expect(screen.getByText('6 of 10')).toBeInTheDocument();
+
+      await waitFor(() => {
+        const spotlight = screen.getByTestId('admin-tour-spotlight');
+        expect(spotlight.style.top).toBe('399px');
+        expect(spotlight.style.left).toBe('794px');
+        expect(spotlight.style.width).toBe('182px');
+        expect(spotlight.style.height).toBe('56px');
+      });
+
+      // Step 6 -> Step 7 (wizard opens asynchronously via child effect and spotlight locks onto Step 1 card)
+      fireEvent.click(screen.getByRole('button', { name: /^Next$/i }));
+      expect(screen.getByText('7 of 10')).toBeInTheDocument();
+
+      await waitFor(() => {
+        const spotlight = screen.getByTestId('admin-tour-spotlight');
+        expect(spotlight.style.top).toBe('314px');
+        expect(spotlight.style.left).toBe('114px');
+        expect(spotlight.style.width).toBe('872px');
+        expect(spotlight.style.height).toBe('202px');
+      });
+
+      // Escape dismisses tour and saves cookie
+      fireEvent.keyDown(window, { key: 'Escape' });
+      expect(getCookie(COOKIE_KEYS.ADMIN_TOUR_DONE)).toBe('1');
+      expect(
+        screen.queryByRole('region', { name: /First-Time Admin Guided Tour/i })
+      ).not.toBeInTheDocument();
+    } finally {
+      rectSpy.mockRestore();
+    }
+  });
 });
